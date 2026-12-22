@@ -295,3 +295,8 @@ test('un clic no se pierde cuando aparece un aviso, y un historial dañado no ro
   expect((await page.locator('#fVer').boundingBox()).y).toBe(r.y); await page.mouse.up();
   await expect(page.locator('#avisoPub')).toContainText('no está en la lista'); expect(await page.evaluate(() => document.activeElement.id)).toBe('cbMot-i');
 });
+
+test('sin permiso para copiar: el respaldo no pierde el foco', async ({ page }) => {
+  await page.addInitScript(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('no')); }); await abrir(page);
+  await page.focus('#fVer'); await page.evaluate(() => copiar('x')); expect(await page.evaluate(() => document.activeElement.id)).toBe('fVer');
+});

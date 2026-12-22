@@ -29,7 +29,7 @@ function hoyLima(){ const h = limaNow(); return `${h.anio}-${String(h.mes).padSt
 function fecha(iso){ const d = new Date(iso); return isNaN(d) ? '' : `${d.getDate()} ${MES3[d.getMonth()]} ${d.getFullYear()}, ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; }
 /* Años del selector: uno antes del actual y dos después; se corre solo cada año. */
 function aniosItems(extra){ const { anio } = limaNow(); const xs = [anio-1, anio, anio+1, anio+2]; if (Number(extra) && !xs.includes(Number(extra))) xs.push(Number(extra)); return xs.sort((a,b)=>a-b).map(a => ({ id:String(a), label:String(a) })); }
-async function copiar(t){ try{ await navigator.clipboard.writeText(t); return true; } catch{ const a=document.createElement('textarea'); a.value=t; a.setAttribute('readonly',''); a.style.position='fixed'; a.style.opacity='0'; (document.querySelector('dialog[open]') || document.body).appendChild(a); a.select(); let ok=false; try{ ok=document.execCommand('copy'); }catch{} a.remove(); return ok; } }
+async function copiar(t){ try{ await navigator.clipboard.writeText(t); return true; } catch{ const f=document.activeElement, a=document.createElement('textarea'); a.value=t; a.setAttribute('readonly',''); a.style.position='fixed'; a.style.opacity='0'; (document.querySelector('dialog[open]') || document.body).appendChild(a); a.select(); let ok=false; try{ ok=document.execCommand('copy'); }catch{} a.remove(); f?.focus?.({ preventScroll:true }); return ok; } }
 
 /* ============================================================ Direcciones web */
 function parseURL(raw){
