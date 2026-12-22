@@ -48,8 +48,8 @@ h1,h2,h3{font-family:var(--display);font-weight:400;line-height:1;margin:0}
 
 /* marca */
 .top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 8px 4px 16px}
-.wm{font-size:56px;line-height:.9;letter-spacing:.01em;min-width:0}
-.wm .acc{color:var(--mod-titulo);margin-left:.2em}
+.wm{display:flex;flex-wrap:wrap;gap:0 .2em;font-size:56px;line-height:.9;letter-spacing:.01em;min-width:0}
+.wm .acc{color:var(--mod-titulo);white-space:nowrap}
 .tools{display:flex;gap:8px;flex:none}
 .pill-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:var(--r-pildora);border:1px solid var(--borde);background:var(--control);color:var(--tinta);font-weight:600;font-size:16px;cursor:pointer;text-decoration:none}
 .pill-btn:hover{background:var(--hover)}
