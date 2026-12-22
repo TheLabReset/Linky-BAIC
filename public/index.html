@@ -54,6 +54,8 @@
       <div class="url" id="url" tabindex="0" role="region" aria-label="Link armado"></div>
       <div class="botones">
         <button class="bs gen" type="button" id="btnGen" title="Ctrl o ⌘ + Enter"></button>
+        <button class="pill-btn press" type="button" id="btnUtm" aria-describedby="dUtm">Generar y copiar solo los UTM</button>
+        <p class="nota" id="dUtm">Para el campo «Parámetros de URL» de Meta.</p>
         <button class="pill-btn press" type="button" id="btnNueva" title="Limpia la pieza y deja plataforma, mes, concesionario y objetivo">Nueva pieza</button>
       </div>
       <p class="nota" id="notaGen" role="status"></p>
@@ -114,6 +116,7 @@
       </tbody>
     </table>
     <p>Todo sale en minúscula, sin tildes ni espacios. El guion separa las partes y el guion bajo va dentro de un valor, como <code>int_bbdd</code>. Si no hay motivo propio va <code>gen</code>, y la versión solo aparece desde la 2.</p>
+    <p><b>En Meta hay dos campos distintos.</b> En «URL del sitio web» va el link entero. En «Parámetros de URL» van solo los UTM: usa «Generar y copiar solo los UTM», o «Solo UTM» en el historial. Si pegas ahí el link entero, se pierde la plataforma.</p>
     <p>Con <b>Ctrl o ⌘ + Enter</b> generas y copias sin soltar el teclado.</p>
   </div>
   <div class="m-f"><button class="pill-btn press" type="button" data-cerrar>Entendido</button></div>

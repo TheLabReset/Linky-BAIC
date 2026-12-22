@@ -225,3 +225,26 @@ test('campos con sugerencias: al reabrir se ven todas; al escribir, filtra', asy
   await page.keyboard.press('Escape'); await page.fill('#cbMot-i', 'bono'); expect(await n('cbMot')).toBe(1);
   await page.keyboard.press('Escape'); await page.click('#cbMot-i'); expect(await n('cbMot')).toBe(3);
 });
+
+test('copiar solo los UTM: para «Parámetros de URL» de Meta', async ({ page }) => {
+  await abrir(page); const pega = () => page.evaluate(() => navigator.clipboard.readText());
+  await page.click('#btnUtm'); await expect(page.locator('.field.pide')).not.toHaveCount(0); expect(await page.locator('#hBody .fl').count()).toBe(0);
+  await pieza(page, { conc: 'satelital', mod: 'x55', pub: 'lal' });
+  await page.fill('#cbUrl-i', 'https://baic.pe/modelos/x55?ref=a#cotizar'); await page.keyboard.press('Escape');
+  const utm = 'utm_source=facebook&utm_medium=paid_social&utm_campaign=baic-202609-satelital-leads&utm_content=x55-gen-ppa-lal', entero = `https://baic.pe/modelos/x55?ref=a&${utm}#cotizar`;
+  await page.click('#btnUtm'); await expect(page.locator('#notaGen')).toContainText('Parámetros de URL'); expect(await pega()).toBe(utm);
+  await expect(page.locator('#hBody .lnk').first()).toHaveText(entero);
+  await page.click('[data-act=copy]'); await expect(page.locator('[data-act=copy]')).toHaveText('Copiado'); expect(await pega()).toBe(entero);
+  await page.click('[data-act=utm]'); await expect(page.locator('[data-act=utm]')).toHaveText('Copiado'); expect(await pega()).toBe(utm);
+  await page.fill('#fVer', '2'); await page.click('#btnGen'); await expect(page.locator('#hBody .fl')).toHaveCount(2); expect(await pega()).toBe(entero.replace('ppa-lal', 'ppa-lal-v2'));
+});
+
+test('avisa los errores de pegado sin bloquear, y sugiere la página de cotización', async ({ page }) => {
+  await abrir(page);
+  await page.fill('#cbUrl-i', 'https://baic.pe/modelos/x55https://baic.pe/modelos/x55'); await page.keyboard.press('Escape');
+  await expect(page.locator('#avisoUrl')).toContainText('dos links seguidos');
+  await page.fill('#cbUrl-i', 'https://linky-baic.netlify.app/'); await page.keyboard.press('Escape');
+  await expect(page.locator('#avisoUrl')).toContainText('dirección de Linky');
+  await page.fill('#cbUrl-i', 'cotizar x35'); await page.locator('#cbUrl-l .dd-o').first().click();
+  expect(await val(page, 'url')).toBe('https://baic.pe/cotiza?modelo=x35'); await expect(page.locator('#avisoUrl .aviso')).toHaveCount(0);
+});

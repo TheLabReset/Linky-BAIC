@@ -183,13 +183,16 @@ function ubicar(ancla, list){ const r = ancla.getBoundingClientRect(); list.clas
 
 /* ============================================================ Panel «Tu link»
    Dos botones (el del panel y el de la barra del celular) que siempre dicen lo mismo.
-   Espera: #url, #partes, #notaGen, #mini y los botones .gen */
+   Espera: #url, #partes, #notaGen, #mini, los botones .gen y #btnUtm (genera igual, pero copia solo los UTM).
+   La marca copia siempre con copiar(Panel.texto(link)). */
 const Panel = {
-  antes:{}, t:0, onGenerar:null,
+  antes:{}, t:0, solo:false,
+  texto(link){ return this.solo ? soloUtm(link) : link; },
   init(onGenerar){
-    this.onGenerar = onGenerar;
-    $$('.gen').forEach(b => { b.dataset.guia = ''; montarBs(b, { falta:'', listo:'Generar y copiar', hecho:'Copiado' }); b.addEventListener('click', () => onGenerar()); });
-    document.addEventListener('keydown', e => { if ((e.ctrlKey||e.metaKey) && e.key === 'Enter' && !document.querySelector('dialog[open]')){ e.preventDefault(); FLOT.forEach(p=>p.open&&p.close(false)); if (document.activeElement?.blur) document.activeElement.blur(); onGenerar(); } });
+    const ir = solo => { this.solo = solo; onGenerar(); };
+    $('#btnUtm').addEventListener('click', () => ir(true));
+    $$('.gen').forEach(b => { b.dataset.guia = ''; montarBs(b, { falta:'', listo:'Generar y copiar', hecho:'Copiado' }); b.addEventListener('click', () => ir(false)); });
+    document.addEventListener('keydown', e => { if ((e.ctrlKey||e.metaKey) && e.key === 'Enter' && !document.querySelector('dialog[open]')){ e.preventDefault(); FLOT.forEach(p=>p.open&&p.close(false)); if (document.activeElement?.blur) document.activeElement.blur(); ir(false); } });
   },
   /* html: el link con huecos; mini: texto de la barra; falta: '' si está completo; partes: [{ id, rotulo, html }] */
   pintar({ html, mini = '', falta = '', partes = [] }){
@@ -202,7 +205,7 @@ const Panel = {
   },
   hecho(ok){
     const nota = !storageOk ? 'Este navegador no deja guardar el historial. El link igual se copió.' : ok ? '' : 'El navegador no dejó copiar solo. El link quedó arriba del historial.';
-    this.decir(ok && storageOk ? 'Link copiado y guardado en el historial.' : nota, !(ok && storageOk));
+    this.decir(ok && storageOk ? (this.solo ? 'Copiaste solo los UTM: pégalos en «Parámetros de URL» de Meta. El link entero quedó en el historial.' : 'Link copiado y guardado en el historial.') : nota, !(ok && storageOk));
     $$('.gen').forEach(b => bsState(b, 'hecho', { hecho: ok ? 'Copiado' : 'Cópialo del historial' }));
     clearTimeout(this.t); this.t = setTimeout(() => { this.t = 0; $$('.gen').forEach(b => bsState(b, 'listo')); }, 2200);
   },
@@ -228,7 +231,7 @@ function confirmar({ titulo, texto, ok, escribir=false }){
 function avisarDuplicado({ texto, url, nueva }){
   const d = $('#dlgDup'), c = $('#dupCopiar'), n = $('#dupNueva');
   $('#dupTxt').textContent = texto; c.textContent = 'Copiar la que ya existe';
-  c.onclick = async () => { const ok = await copiar(url); c.textContent = ok ? 'Copiada' : 'No se pudo copiar'; if (ok) setTimeout(()=>d.close(), 900); };
+  c.onclick = async () => { const ok = await copiar(Panel.texto(url)); c.textContent = ok ? 'Copiada' : 'No se pudo copiar'; if (ok) setTimeout(()=>d.close(), 900); };
   n.hidden = !nueva; if (nueva){ montarBs(n, { listo:nueva.texto }); n.onclick = () => { d.close(); nueva.hacer(); }; }
   d.showModal();
 }
@@ -246,7 +249,7 @@ class Historial {
     $('#hMas').addEventListener('click', () => { const i = this.n; this.n += this.tope; this.pintar(); $$('#hBody .fl')[i]?.querySelector('button')?.focus(); });
     $('#hBody').addEventListener('click', async e => {
       const x = e.target.closest('button[data-act]'); if (!x) return; const h = this.datos()[Number(x.closest('.fl').dataset.i)]; if (!h) return;
-      if (x.dataset.act === 'copy'){ const ok = await copiar(this.fila(h).url); x.textContent = ok ? 'Copiado' : 'No se pudo'; $('#hDice').textContent = ok ? 'Link copiado.' : 'El navegador no dejó copiar.'; clearTimeout(x._t); x._t = setTimeout(() => x.textContent = 'Copiar', 1800); }
+      if (x.dataset.act === 'copy' || x.dataset.act === 'utm'){ const solo = x.dataset.act === 'utm', url = this.fila(h).url, ok = await copiar(solo ? soloUtm(url) : url); x.textContent = ok ? 'Copiado' : 'No se pudo'; $('#hDice').textContent = !ok ? 'El navegador no dejó copiar.' : solo ? 'Solo los UTM copiados.' : 'Link copiado.'; clearTimeout(x._t); x._t = setTimeout(() => x.textContent = solo ? 'Solo UTM' : 'Copiar', 1800); }
       if (x.dataset.act === 'base') this.onBase(h);
       if (x.dataset.act === 'del' && await confirmar({ titulo:'¿Quitar este link del historial?', texto:`${this.fila(h).titulo}. El link sigue funcionando donde ya lo pegaste; solo sale de esta lista.`, ok:'Quitar' })){ this.onQuitar(h); this.pintar(); $('#hBuscar').focus(); }
     });
@@ -262,7 +265,7 @@ class Historial {
     $('#hMas').hidden = L.length <= this.n; $('#hMas').textContent = `Ver ${Math.min(this.tope, L.length - this.n)} más de ${L.length}`;
     if (!L.length){ body.innerHTML = `<li class="vacio-h">${n ? 'Ningún link coincide con lo que buscas.' : 'Los links que generes aparecen acá.'}</li>`; return; }
     body.innerHTML = L.slice(0, this.n).map(([h,i]) => { const f = this.fila(h), que = esc(f.titulo);
-      return `<li class="fl${h===nuevo?' nueva':''}" data-i="${i}"><div class="tx"><div class="t1">${que}</div><div class="t2">${[esc(f.fecha), esc(f.detalle), f.estado ? `<span class="est ${f.estado.kind}">${esc(f.estado.label)}</span>` : ''].filter(Boolean).join(' · ')}</div><span class="lnk">${esc(f.url)}</span></div><div class="ac"><button class="pill-btn press" type="button" data-act="copy" aria-describedby="hd${i}">Copiar</button><button class="pill-btn press" type="button" data-act="base" aria-describedby="hd${i}">Usar de base</button><button class="pill-btn press" type="button" data-act="del" aria-describedby="hd${i}">Quitar</button><span class="sr" id="hd${i}">${que}</span></div></li>`; }).join('');
+      return `<li class="fl${h===nuevo?' nueva':''}" data-i="${i}"><div class="tx"><div class="t1">${que}</div><div class="t2">${[esc(f.fecha), esc(f.detalle), f.estado ? `<span class="est ${f.estado.kind}">${esc(f.estado.label)}</span>` : ''].filter(Boolean).join(' · ')}</div><span class="lnk">${esc(f.url)}</span></div><div class="ac"><button class="pill-btn press" type="button" data-act="copy" aria-describedby="hd${i}">Copiar</button><button class="pill-btn press" type="button" data-act="utm" aria-describedby="hd${i}">Solo UTM</button><button class="pill-btn press" type="button" data-act="base" aria-describedby="hd${i}">Usar de base</button><button class="pill-btn press" type="button" data-act="del" aria-describedby="hd${i}">Quitar</button><span class="sr" id="hd${i}">${que}</span></div></li>`; }).join('');
   }
 }
 

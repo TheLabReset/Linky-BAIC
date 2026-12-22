@@ -135,6 +135,7 @@ input[type=number].inp{-moz-appearance:textfield;appearance:textfield} input[typ
 .url b{font-weight:400;color:var(--tinta)}
 .hueco{white-space:nowrap;color:var(--tinta-3);border-bottom:1px dashed var(--tinta-3);font-family:var(--cuerpo);font-size:14px;font-weight:600;padding:0 2px}
 .botones{display:grid;gap:8px}
+.botones .nota{text-align:center;margin-bottom:4px}
 .partes{margin:0;display:grid}
 .partes div{padding:10px 0;border-top:1px solid var(--linea)}
 .partes div:last-child{padding-bottom:0}

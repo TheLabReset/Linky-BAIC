@@ -21,7 +21,8 @@ function gruposMotivo(){
 function gruposPagina(){
   const mods = visibles('modelos').filter(m=>m.url).map(m => ({ id:m.url, label:m.label, sub:m.url.replace(/^https?:\/\//,''), valor:m.url }));
   const usadas = [...new Set(state.history.map(h=>h.urlDestino))].filter(u => !mods.some(m=>m.id===u)).slice(0,6).map(u => ({ id:u, label:u.replace(/^https?:\/\//,''), valor:u }));
-  return [{ label:'Páginas de modelo', items:mods }, { label:'Usadas antes', items:usadas }];
+  const cotiza = visibles('modelos').filter(m => m.core && /\/modelos\/./.test(m.url)).map(m => { const u = `https://baic.pe/cotiza?modelo=${m.url.split('/').pop()}`; return { id:u, label:`Cotizar ${m.label}`, sub:u.replace(/^https?:\/\//,''), valor:u }; });
+  return [{ label:'Páginas de modelo', items:mods }, { label:'Cotización', items:cotiza }, { label:'Usadas antes', items:usadas.filter(u => !cotiza.some(c => c.id === u.id)) }];
 }
 function crearEn(k, extra = {}){ return texto => { const id = sanitizeValue(texto); if (!id) return ''; if (cat(k).some(x=>x.id===id)) return id; cat(k).push({ id, label:texto, utm:id, core:false, hidden:false, ...extra }); store.set(LS.config, state.config); return id; }; }
 
@@ -57,7 +58,7 @@ function validarUrl(){
   const f = leer(); const r = parseURL(f.url); const inp = F.url.inp; inp.classList.toggle('bad', !r.ok && !r.vacio); inp.setAttribute('aria-invalid', String(!r.ok && !r.vacio));
   if (r.vacio) return ponerAviso('#avisoUrl','');
   if (!r.ok) return ponerAviso('#avisoUrl', avisoHTML(r.msg, 'bloquea'));
-  const out = []; const host = r.url.hostname.replace(/^www\./,'');
+  const out = pegadoRaro(f.url); const host = r.url.hostname.replace(/^www\./,'');
   if (host !== 'baic.pe') out.push(`Este link es de ${host}, no de baic.pe. Si es a propósito, sigue nomás.`);
   const mod = byId('modelos', f.modelo);
   if (mod){ const path = r.url.pathname.replace(/\/+$/,'') || '/'; const dueno = cat('modelos').find(m => { try{ const u = new URL(m.url); return u.hostname.replace(/^www\./,'')===host && (u.pathname.replace(/\/+$/,'')||'/')===path; }catch{ return false; } }); if (dueno && dueno.utm !== mod.utm) out.push(`Elegiste ${mod.label}, pero esta página es la del ${dueno.label}.`); }
@@ -96,7 +97,7 @@ async function guardar(r){
     periodo:p.per, version: p.v > 1 ? p.v : '', utm:r.utm, urlDestino:r.ur.url.toString(), urlFinal:r.fin, urlStatus:{ kind:'gris', label:'Revisando la página…' } };
   state.history.unshift(e); store.set(LS.history, state.history);
   state.prefs = { plat:r.f.plat, conc:r.f.conc, obj:r.f.obj }; store.set(LS.prefs, state.prefs);
-  Panel.hecho(await copiar(r.fin)); historial(e);
+  Panel.hecho(await copiar(Panel.texto(r.fin))); historial(e);
   revisarPagina(e.urlDestino).then(({ kind, label }) => { e.urlStatus = { kind, label }; store.set(LS.history, state.history); historial(); });
 }
 function nuevaPieza(){

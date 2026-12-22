@@ -34,6 +34,16 @@ function parseURL(raw){
   try{ const u = new URL(s); if (!/^https?:$/.test(u.protocol) || !u.hostname.includes('.')) throw 0; return { ok:true, url:u }; }
   catch{ return { ok:false, msg:`«${String(raw).trim().slice(0,40)}» no es una dirección web. Pega el link tal como aparece en el navegador.` }; }
 }
+/* Solo los UTM del link, para el campo «Parámetros de URL» de Meta: ahí el link entero rompe la medición.
+   Visto el 22/12/2026 en anuncios reales: Meta toma «https://…?utm_source» como nombre y se pierde la plataforma. */
+function soloUtm(link){ const u = {}; for (const m of String(link).matchAll(/[?&#]((utm_(?:source|medium|campaign|content))=[^&#]*)/g)) u[m[2]] = m[1]; return ['utm_source','utm_medium','utm_campaign','utm_content'].map(k => u[k]).filter(Boolean).join('&'); }
+/* Errores de pegado que dejan un link válido pero equivocado. Solo se avisan: el link sale igual. */
+function pegadoRaro(raw){
+  const s = String(raw || '').trim(), out = [];
+  if ((s.match(/https?:\/\//gi) || []).length > 1) out.push('Parece que pegaste dos links seguidos. Deja solo uno.');
+  if (/^(https?:\/\/)?linky-[a-z]+\.netlify\.app/i.test(s)) out.push('Esta es la dirección de Linky, no la página a la que va el anuncio.');
+  return out;
+}
 /* El navegador no deja leer la respuesta de otro sitio sin su permiso: sin permiso solo se sabe que responde. */
 async function revisarPagina(url){
   const c = new AbortController(); const t = setTimeout(()=>c.abort(), 8000);
