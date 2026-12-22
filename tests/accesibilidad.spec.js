@@ -20,6 +20,7 @@ const TRAMOS = {
   async listas(page, ver) { await page.click('#btnListas'); for (const w of [1440, 390, 320]) { await page.setViewportSize({ width: w, height: 800 }); for (const k of await page.locator('#segListas input').evaluateAll(e => e.map(x => x.value))) { await page.check(`#segListas input[value=${k}]`, { force: true }); await ver(`${k} ${w}`); } } },
 };
 for (const tema of ['dark', 'light']) for (const [n, recorrer] of Object.entries(TRAMOS)) test(`AA ${tema}: ${n}`, async ({ page }) => {
+  test.setTimeout(120_000); // muchas corridas de axe seguidas: en una máquina cargada 30 s no alcanzan
   await page.addInitScript(([h, t]) => { localStorage.setItem('linky_baic_history', h); localStorage.setItem('linky_baic_theme', JSON.stringify(t)); }, [historial, tema]);
   await page.route('https://**', r => r.fulfill({ status: 200, body: 'ok' })); await page.goto('/'); await page.waitForFunction(() => window.linky);
   const mal = {}; await recorrer(page, async q => { const m = [...await axe(page), ...await medidas(page)]; if (m.length) mal[q] = m; });
