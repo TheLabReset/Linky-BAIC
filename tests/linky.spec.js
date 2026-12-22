@@ -254,3 +254,44 @@ test('solo los UTM: nunca copia los viejos que ya traía la página', async ({ p
   const r = await page.evaluate(() => { const n = 'utm_source=a&utm_medium=b&utm_campaign=c&utm_content=d'; const antes = soloUtm(`https://x.pe/?q=1&${n}#/ruta?utm_source=viejo`); document.documentElement.dataset.utmAlFinal = ''; return [antes === n, soloUtm(`https://x.pe/?utm_source=viejo&utm_content=viejo#ancla?${n}`) === n]; });
   expect(r).toEqual([true, true]);
 });
+
+/* Lo que encontró el verificador independiente el 22/12/2026. */
+test('página: lo pegado queda tal cual con Tab, con Enter y al hacer clic afuera', async ({ page }) => {
+  await abrir(page); await escribe(page, 'cbMod', 'marca');
+  for (const url of ['https://baic.pe/', 'baic.pe', 'https://baic.pe/modelos', 'https://baic.pe/modelos/', 'https://baic.pe/cotiza', 'https://BAIC.pe/Modelos/X55', 'https://baic.pe/modelos/bj'])
+    for (const tecla of ['Tab', 'Enter', 'clic', 'mouse']) {
+      await page.click('#cbUrl-i'); await page.fill('#cbUrl-i', ''); await page.keyboard.type(url);
+      if (tecla === 'mouse') { const o = page.locator('#cbUrl-l .dd-o').first(); if (await o.isVisible()) { const r = await o.boundingBox(); await page.mouse.move(r.x + 9, r.y + 9); await page.mouse.move(r.x + 12, r.y + 12); } await page.keyboard.press('Tab'); }
+      else if (tecla === 'clic') await page.click('#tRes'); else await page.keyboard.press(tecla);
+      expect(await page.inputValue('#cbUrl-i'), `${url} + ${tecla}`).toBe(url);
+    }
+  await page.click('#cbUrl-i'); await page.fill('#cbUrl-i', ''); await page.keyboard.type('x35'); await page.keyboard.press('Tab');
+  expect(await val(page, 'url')).toBe('https://baic.pe/modelos/x35'); // por nombre sí completa, como en la 1.0.0
+  await page.click('#cbUrl-i'); await page.fill('#cbUrl-i', 'https://baic.pe/modelos/bj'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
+  expect(await val(page, 'url')).toContain('https://baic.pe/modelos/bj3'); // con las flechas sí se elige
+});
+
+test('dos pestañas: ningún link guardado se pierde', async ({ context }) => {
+  const [a, b] = [await context.newPage(), await context.newPage()]; await abrir(a); await abrir(b);
+  await pieza(a, { conc: 'satelital', mod: 'x55', pub: 'lal' }); await a.click('#btnGen'); await expect(b.locator('#hBody .fl')).toHaveCount(1);
+  await pieza(b, { conc: 'satelital', mod: 'x35', pub: 'lal' }); await b.click('#btnGen'); await expect(a.locator('#hBody .fl')).toHaveCount(2);
+  await a.waitForTimeout(400); expect(await a.evaluate(() => JSON.parse(localStorage.linky_baic_history).map(h => h.urlStatus.kind))).toEqual(['ok', 'ok']);
+});
+
+test('el foco no se pierde al repintar el historial, quitar, vaciar ni ocultar en Listas', async ({ page }) => {
+  await abrir(page); const foco = () => page.evaluate(() => { const e = document.activeElement; return e.dataset.act || e.className || e.tagName; });
+  for (const mod of ['x55', 'x35', 'x7']) { await pieza(page, { conc: 'satelital', mod, pub: 'lal' }); await page.click('#btnGen'); await page.click('#btnNueva'); }
+  await page.locator('[data-act=base]').nth(1).focus(); await page.evaluate(() => window.dispatchEvent(new StorageEvent('storage', { key: null })));
+  await page.locator('[data-act=copy]').nth(1).focus(); await page.locator('#hBuscar').evaluate(e => e.dispatchEvent(new Event('input'))); expect(await foco()).toBe('copy');
+  for (let i = 2; i >= 0; i--) { await page.locator('[data-act=del]').first().click(); await page.click('#cfOk'); await expect(page.locator('#hBody .fl')).toHaveCount(i); expect(await foco()).toBe(i ? 'del' : 'vacio-h'); }
+  await page.click('#btnListas'); await page.click('[data-id=sanantonio]'); expect(await page.evaluate(() => document.activeElement.dataset.id)).toBe('sanantonio');
+});
+
+test('un clic no se pierde cuando aparece un aviso, y un historial dañado no rompe la página', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('linky_baic_history', '[null,5]')); await abrir(page);
+  await page.click('#cbPub-i'); await page.keyboard.type('algo nuevo'); await page.keyboard.press('Escape');
+  const r = await page.locator('#fVer').boundingBox(), m = await page.locator('#cbMot-i').boundingBox();
+  await page.mouse.move(m.x + 60, m.y + 20); await page.mouse.down(); await page.waitForTimeout(90);
+  expect((await page.locator('#fVer').boundingBox()).y).toBe(r.y); await page.mouse.up();
+  await expect(page.locator('#avisoPub')).toContainText('no está en la lista'); expect(await page.evaluate(() => document.activeElement.id)).toBe('cbMot-i');
+});

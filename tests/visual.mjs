@@ -30,6 +30,7 @@ export async function bordes(page) {
     const cs = getComputedStyle(document.documentElement), t = n => cs.getPropertyValue(n).trim(), mal = [];
     for (const f of ['--fondo', '--capsula', '--control', '--hundido']) if (k(t('--mod-borde'), t(f)) < 3) mal.push(`borde de marca sobre ${f}: ${k(t('--mod-borde'), t(f)).toFixed(2)}`);
     if (k(t('--mod-titulo'), t('--fondo')) < 3) mal.push(`título: ${k(t('--mod-titulo'), t('--fondo')).toFixed(2)}`);
+    if (k(t('--borde-campo'), t('--capsula')) < 3) mal.push(`borde de los campos: ${k(t('--borde-campo'), t('--capsula')).toFixed(2)}`);
     if (k(t('--mod'), t('--mod-tinta')) < 4.5) mal.push(`texto sobre el color de marca: ${k(t('--mod'), t('--mod-tinta')).toFixed(2)}`);
     return mal;
   });

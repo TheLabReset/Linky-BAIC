@@ -10,6 +10,11 @@ const store = {
   set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); storageOk = true; return true; }catch{ storageOk = false; return false; } }
 };
 
+/* Una lista guardada, sin lo que esté dañado. */
+function leerLista(k){ const v = store.get(k, []); return Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : []; }
+/* Otra pestaña guardó: se toma su versión, para que la próxima vez que esta guarde no la borre. */
+function alCambiarEnOtraPestana(k, hacer){ window.addEventListener('storage', e => { if (e.key === k || e.key === null) hacer(leerLista(k)); }); }
+
 /* ============================================================ Utilidades */
 const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Setiembre','Octubre','Noviembre','Diciembre'];
 const MES3 = ['ene','feb','mar','abr','may','jun','jul','ago','set','oct','nov','dic'];

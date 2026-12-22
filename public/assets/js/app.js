@@ -3,7 +3,7 @@
 "use strict";
 
 /* ============================================================ Estado */
-const state = { config: loadConfig(), history: store.get(LS.history, []), prefs: store.get(LS.prefs, {}), urlDirty:false, lastAuto:'' };
+const state = { config: loadConfig(), history: leerLista(LS.history), prefs: store.get(LS.prefs, {}), urlDirty:false, lastAuto:'' };
 const cat = k => state.config.catalogs[k];
 const visibles = k => cat(k).filter(x => !x.hidden);
 const byId = (k, id) => cat(k).find(x => x.id === id);
@@ -98,7 +98,7 @@ async function guardar(r){
   state.history.unshift(e); store.set(LS.history, state.history);
   state.prefs = { plat:r.f.plat, conc:r.f.conc, obj:r.f.obj }; store.set(LS.prefs, state.prefs);
   Panel.hecho(await copiar(Panel.texto(r.fin))); historial(e);
-  revisarPagina(e.urlDestino).then(({ kind, label }) => { e.urlStatus = { kind, label }; store.set(LS.history, state.history); historial(); });
+  revisarPagina(e.urlDestino).then(({ kind, label }) => { const x = state.history.find(y => y.id === e.id); if (!x) return; x.urlStatus = { kind, label }; store.set(LS.history, state.history); historial(); });
 }
 function nuevaPieza(){
   F.mod.value = ''; clearRadio('fmt'); F.pub.value = ''; F.mot.value = ''; $('#fVer').value = ''; F.url.value = ''; state.urlDirty = false;
@@ -157,8 +157,8 @@ function init(){
   F.conc = new Combo($('#cbConc'), { labelledby:'lConc', placeholder:'Escribe o elige', modo:'lista', grupos:()=>[{ items: visibles('concesionarios').map(c=>({ ...c, sub:c.utm })) }], onChange:on('concesionario'), crear:crearEn('concesionarios', { cobertura:'' }) });
   F.mod  = new Combo($('#cbMod'),  { labelledby:'lMod',  placeholder:'Escribe o elige', modo:'lista', grupos:gruposModelo, onChange:on('modelo'), crear:crearEn('modelos', { url:'', group:'Modelos' }) });
   F.pub  = new Combo($('#cbPub'),  { labelledby:'lPub',  placeholder:'Escribe o elige', modo:'lista', grupos:()=>[{ items: visibles('publicos').map(c=>({ ...c, sub:c.utm })) }], onChange:on('publico'), crear:crearEn('publicos') });
-  F.mot  = new Combo($('#cbMot'),  { labelledby:'lMot',  placeholder:'gen', modo:'libre', mono:true, grupos:gruposMotivo, onChange:on('motivo'), limpiar:sanitizeLive });
-  F.url  = new Combo($('#cbUrl'),  { labelledby:'lUrl',  placeholder:'Se llena al elegir el modelo, o pega la tuya', modo:'libre', mono:true, grupos:gruposPagina, onChange:v => { state.urlDirty = !!v.trim() && v.trim() !== state.lastAuto; condicionales('pagina'); vistaPrevia(); } });
+  F.mot  = new Combo($('#cbMot'),  { labelledby:'lMot',  placeholder:'gen', modo:'libre', mono:true, grupos:gruposMotivo, onChange:on('motivo'), limpiar:sanitizeLive, autocompleta:() => true }); // «bo» + Tab da «bono» desde la 1.0.0
+  F.url  = new Combo($('#cbUrl'),  { labelledby:'lUrl',  placeholder:'Se llena al elegir el modelo, o pega la tuya', modo:'libre', mono:true, grupos:gruposPagina, autocompleta:t => !/[.\/]/.test(t), onChange:v => { state.urlDirty = !!v.trim() && v.trim() !== state.lastAuto; condicionales('pagina'); vistaPrevia(); } });
   F.hPer = new Pill($('#ddHPer'), { labelledby:'tHist', placeholder:'Todos los meses', onChange:()=>historial() });
   F.hConc= new Pill($('#ddHConc'),{ labelledby:'tHist', placeholder:'Todos los concesionarios', onChange:()=>historial() });
   const now = limaNow(), pf = state.prefs;
@@ -181,6 +181,7 @@ function init(){
   montarDescargas({ cols:COLS, datos:()=>state.history, archivo:()=>`utm_baic_${hoyLima()}`, hoja:'UTMs BAIC', ancho:n=>/URL|utm_c/.test(n) ? 48 : 16, onVaciar(){ state.history = []; store.set(LS.history, state.history); historial(); } });
   L = new Listas({ tabs:TABS, textoRestaurar:'Se borra lo que agregaste y vuelve lo que ocultaste. El historial no se toca.', onCambio:refrescar, onRestaurar(){ state.config = getDefaultConfig(); },
     onAccion(k, a, it){ if (a === 'quitar') cat(k).splice(cat(k).indexOf(it),1); else it.hidden = a === 'ocultar'; } });
+  alCambiarEnOtraPestana(LS.history, h => { state.history = h; historial(); });
   $('#btnListas').addEventListener('click', () => L.abrir());
   montarPagina({ guardarTema:t => store.set(LS.theme, t) });
   condicionales(); vistaPrevia(); historial();

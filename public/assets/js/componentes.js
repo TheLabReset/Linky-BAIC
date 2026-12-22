@@ -41,7 +41,12 @@ const clearRadio = n => $$(`input[name="${n}"]`).forEach(r => r.checked = false)
 
 /* ============================================================ Avisos en el lugar */
 const avisoHTML = (texto, tipo = 'info') => `<div class="aviso${tipo==='bloquea'?' bloquea':''}">${ic(tipo==='bloquea'?'alert':tipo==='bien'?'check':'info')}<span>${esc(texto)}</span></div>`;
-function ponerAviso(sel, html){ const el = typeof sel === 'string' ? $(sel) : sel; if (el._h === html) return; el._h = html; el.innerHTML = html; pintar(el); }
+/* Si hay un clic a medias, el aviso espera a que termine: si no, la página se corre y el clic cae en otro lado. */
+let presionado = false;
+document.addEventListener('pointerdown', () => { presionado = true; }, true);
+for (const e of ['pointerup','pointercancel']) document.addEventListener(e, () => { presionado = false; }, true);
+function trasElClic(f){ if (!presionado) return f(); let listo = false; const ya = () => { if (!listo){ listo = true; setTimeout(f, 0); } }; for (const e of ['pointerup','pointercancel']) document.addEventListener(e, ya, { once:true }); }
+function ponerAviso(sel, html){ const el = typeof sel === 'string' ? $(sel) : sel; el._quiere = html; trasElClic(() => { if (el._h === el._quiere) return; el._h = el._quiere; el.innerHTML = el._h; pintar(el); }); }
 
 /* ============================================================ Lista flotante compartida */
 function renderOpciones(list, prefix, groups, selected, extra){
@@ -97,10 +102,12 @@ class Pill {
 
 /* ============================================================ Campo que se escribe y sugiere
    modo 'lista': el valor es un ítem del catálogo; si no existe, ofrece agregarlo.
-   modo 'libre': el valor es el texto; la lista solo sugiere. */
+   modo 'libre': el valor es el texto; la lista solo sugiere. Tab y Enter dejan lo escrito, salvo que la
+   persona marque una opción con las flechas. autocompleta(texto) => true devuelve el atajo de tomar la
+   primera sugerencia; se usa solo donde la herramienta ya lo hacía. */
 class Combo {
-  constructor(host, { labelledby, placeholder, modo, mono=false, grupos, onChange, crear, limpiar }){
-    Object.assign(this, { host, modo, grupos, onChange, crear, limpiar }); this._v = ''; this.act = -1; this.suelto = '';
+  constructor(host, { labelledby, placeholder, modo, mono=false, grupos, onChange, crear, limpiar, autocompleta }){
+    Object.assign(this, { host, modo, grupos, onChange, crear, limpiar, autocompleta }); this._v = ''; this.act = -1; this.movido = false; this.suelto = '';
     const id = host.id;
     host.innerHTML = `<input class="inp${mono?' mono':''}" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${id}-l" id="${id}-i" aria-labelledby="${labelledby}" placeholder="${esc(placeholder)}" spellcheck="false" autocomplete="off"><button type="button" class="combo-tog" tabindex="-1" aria-label="Ver opciones">${ic('chev','chev')}</button><div class="dd-list" role="listbox" id="${id}-l" aria-labelledby="${labelledby}" hidden></div>`;
     this.inp = host.querySelector('input'); this.list = host.querySelector('.dd-list'); pintar(host);
@@ -116,10 +123,11 @@ class Combo {
     host.querySelector('.combo-tog').addEventListener('pointerdown', e => { e.preventDefault(); if (this.open) this.close(); else { this.inp.focus(); this.show(false); } });
     this.list.addEventListener('pointerdown', e => e.preventDefault());
     this.list.addEventListener('click', e => { const o = e.target.closest('.dd-o'); if (o) this.elegir(o); });
-    this.list.addEventListener('mousemove', e => { const o = e.target.closest('.dd-o'); if (o){ const i = this.opts().indexOf(o); if (i !== this.act) this.setAct(i, false); } });
+    this.list.addEventListener('mousemove', e => { const o = e.target.closest('.dd-o'); if (o && this.elige()){ const i = this.opts().indexOf(o); if (i !== this.act) this.setAct(i, false); } });
     this.inp.addEventListener('blur', () => { this.close(); this.confirmar(); });
     FLOT.push(this);
   }
+  elige(){ const t = this.inp.value.trim(); return this.modo === 'lista' || this.movido || !!(t && this.autocompleta && this.autocompleta(t)); }
   /* foco sin abrir la lista: cuando lo mueve la herramienta, la lista taparía el campo siguiente */
   enfocar(){ this.quieto = true; this.inp.focus(); this.quieto = false; }
   get open(){ return !this.list.hidden; }
@@ -147,11 +155,11 @@ class Combo {
     return { grupos, extra };
   }
   show(tipeando){
-    cerrarOtros(this); const { grupos, extra } = this.filtrar(tipeando);
+    cerrarOtros(this); this.movido = false; const { grupos, extra } = this.filtrar(tipeando);
     if (this.modo === 'libre' && !grupos.some(g=>g.items.length)){ this.close(); return; }
     renderOpciones(this.list, this.host.id, grupos, this.modo==='libre' ? '' : this._v, extra);
     this.list.hidden = false; this.inp.setAttribute('aria-expanded','true'); ubicar(this.inp, this.list);
-    const os = this.opts(); let i = tipeando ? 0 : os.findIndex(o => o.dataset.v === this._v); if (i < 0 && !tipeando) i = -1; this.setAct(i);
+    const os = this.opts(); let i = tipeando ? (this.elige() ? 0 : -1) : os.findIndex(o => o.dataset.v === this._v); if (i < 0 && !tipeando) i = -1; this.setAct(i);
   }
   close(){ this.list.hidden = true; this.inp.setAttribute('aria-expanded','false'); this.inp.removeAttribute('aria-activedescendant'); }
   elegir(o){
@@ -171,11 +179,11 @@ class Combo {
   }
   key(e){
     const os = this.opts();
-    if (e.key==='ArrowDown'){ e.preventDefault(); if (!this.open) this.show(false); moverAct(this,1); }
-    else if (e.key==='ArrowUp'){ e.preventDefault(); if (!this.open) this.show(false); moverAct(this,-1); }
-    else if (e.key==='Enter'){ if (this.open && os[this.act]){ e.preventDefault(); this.elegir(os[this.act]); } }
+    if (e.key==='ArrowDown'){ e.preventDefault(); if (!this.open) this.show(false); this.movido = true; moverAct(this,1); }
+    else if (e.key==='ArrowUp'){ e.preventDefault(); if (!this.open) this.show(false); this.movido = true; if (this.act < 0) this.act = 0; moverAct(this,-1); }
+    else if (e.key==='Enter'){ if (this.open && os[this.act] && this.elige()){ e.preventDefault(); this.elegir(os[this.act]); } }
     else if (e.key==='Escape'){ if (this.open){ e.preventDefault(); e.stopPropagation(); this.close(); } }
-    else if (e.key==='Tab'){ if (this.open && this.act >= 0 && os[this.act] && this.inp.value.trim() && !os[this.act].dataset.new) this.elegir(os[this.act]); this.close(); }
+    else if (e.key==='Tab'){ if (this.open && this.elige() && this.act >= 0 && os[this.act] && this.inp.value.trim() && !os[this.act].dataset.new) this.elegir(os[this.act]); this.close(); }
   }
 }
 const FLOT = [];
@@ -205,12 +213,12 @@ const Panel = {
     if (!this.t || falta){ clearTimeout(this.t); this.t = 0; $$('.gen').forEach(b => bsState(b, falta ? 'falta' : 'listo', falta ? { falta } : {})); }
   },
   hecho(ok){
-    const nota = !storageOk ? 'Este navegador no deja guardar el historial. El link igual se copió.' : ok ? '' : 'El navegador no dejó copiar solo. El link quedó arriba del historial.';
+    const nota = !storageOk && !ok ? 'Este navegador no deja guardar ni copiar. Selecciona el link en «Tu link» y cópialo a mano.' : !storageOk ? 'Este navegador no deja guardar el historial. El link igual se copió.' : ok ? '' : 'El navegador no dejó copiar solo. El link quedó arriba del historial.';
     this.decir(ok && storageOk ? (this.solo ? 'Copiaste solo los UTM: pégalos en «Parámetros de URL» de Meta. El link entero quedó en el historial.' : 'Link copiado y guardado en el historial.') : nota, !(ok && storageOk));
-    $$('.gen').forEach(b => bsState(b, 'hecho', { hecho: ok ? 'Copiado' : 'Cópialo del historial' }));
+    $$('.gen').forEach(b => bsState(b, 'hecho', { hecho: ok ? 'Copiado' : storageOk ? 'Cópialo del historial' : 'No se pudo copiar' }));
     clearTimeout(this.t); this.t = setTimeout(() => { this.t = 0; $$('.gen').forEach(b => bsState(b, 'listo')); }, 2200);
   },
-  decir(txt, mal = false){ $('#notaGen').textContent = txt; $('#notaGen').classList.toggle('mal', mal); },
+  decir(txt, mal = false){ $('#notaGen').textContent = txt; $('#notaGen').classList.toggle('mal', mal); if (mal) $('#mini').textContent = txt; },
   limpio(){ clearTimeout(this.t); this.t = 0; this.decir(''); }
 };
 const hueco = n => `<span class="hueco">${esc(n)}</span>`;
@@ -252,12 +260,15 @@ class Historial {
       const x = e.target.closest('button[data-act]'); if (!x) return; const h = this.datos()[Number(x.closest('.fl').dataset.i)]; if (!h) return;
       if (x.dataset.act === 'copy' || x.dataset.act === 'utm'){ const solo = x.dataset.act === 'utm', url = this.fila(h).url, ok = await copiar(solo ? soloUtm(url) : url); x.textContent = ok ? 'Copiado' : 'No se pudo'; $('#hDice').textContent = !ok ? 'El navegador no dejó copiar.' : solo ? 'Solo los UTM copiados.' : 'Link copiado.'; clearTimeout(x._t); x._t = setTimeout(() => x.textContent = solo ? 'Solo UTM' : 'Copiar', 1800); }
       if (x.dataset.act === 'base') this.onBase(h);
-      if (x.dataset.act === 'del' && await confirmar({ titulo:'¿Quitar este link del historial?', texto:`${this.fila(h).titulo}. El link sigue funcionando donde ya lo pegaste; solo sale de esta lista.`, ok:'Quitar' })){ this.onQuitar(h); this.pintar(); $('#hBuscar').focus(); }
+      if (x.dataset.act === 'del' && await confirmar({ titulo:'¿Quitar este link del historial?', texto:`${this.fila(h).titulo}. El link sigue funcionando donde ya lo pegaste; solo sale de esta lista.`, ok:'Quitar' })){ const i = $$('#hBody .fl').indexOf(x.closest('.fl')); this.onQuitar(h); this.pintar(); this.enfocar(i); }
     });
   }
+  /* Tras quitar o vaciar: la fila que quedó en ese lugar, o el mensaje de lista vacía (que así se lee). */
+  enfocar(i = 0){ const f = $$('#hBody .fl'), el = f.length ? f[Math.min(Math.max(i,0), f.length-1)].querySelector('[data-act=del]') : $('#hBody .vacio-h'); if (el && !f.length) el.tabIndex = -1; el?.focus(); }
   filtrados(){ const q = norm($('#hBuscar').value.trim()); return this.datos().map((h,i)=>[h,i]).filter(([h]) => (!this.grupo || this.g==='*' || this.grupo.de(h)===this.g) && this.pasa(h) && (!q || norm(this.texto(h)).includes(q))); }
   pintar(nuevo){
     const D = this.datos(), n = D.length, L = this.filtrados(), body = $('#hBody');
+    const con = document.activeElement?.closest?.('#hBody [data-act]'), antes = con && { h:this.vistos?.[con.closest('.fl').dataset.i], act:con.dataset.act }; this.vistos = D.slice();
     $$('[data-con-historial]').forEach(e => e.hidden = !n);
     if (this.grupo){
       const items = [{ id:'*', label:`Todas ${n}` }, ...this.grupo.items.map(g => ({ id:g.id, label:`${g.label} ${D.filter(h=>this.grupo.de(h)===g.id).length}` }))];
@@ -266,8 +277,9 @@ class Historial {
     $('#hMas').hidden = L.length <= this.n; $('#hMas').textContent = `Ver ${Math.min(this.tope, L.length - this.n)} más de ${L.length}`;
     if (!L.length){ body.innerHTML = `<li class="vacio-h">${n ? 'Ningún link coincide con lo que buscas.' : 'Los links que generes aparecen acá.'}</li>`; return; }
     body.innerHTML = L.slice(0, this.n).map(([h,i]) => { const f = this.fila(h), que = esc(f.titulo);
-      return `<li class="fl${h===nuevo?' nueva':''}" data-i="${i}"><div class="tx"><div class="t1">${que}</div><div class="t2">${[esc(f.fecha), esc(f.detalle), f.estado ? `<span class="est ${f.estado.kind}">${esc(f.estado.label)}</span>` : ''].filter(Boolean).join(' · ')}</div><span class="lnk">${esc(f.url)}</span></div><div class="ac"><button class="pill-btn press" type="button" data-act="copy" aria-describedby="hd${i}">Copiar</button><button class="pill-btn press" type="button" data-act="utm" aria-describedby="hd${i}">Solo UTM</button><button class="pill-btn press" type="button" data-act="base" aria-describedby="hd${i}">Usar de base</button><button class="pill-btn icon press" type="button" data-act="del" aria-label="Quitar" title="Quitar" aria-describedby="hd${i}">${ic('trash')}</button><span class="sr" id="hd${i}">${que}</span></div></li>`; }).join('');
+      return `<li class="fl${h===nuevo?' nueva':''}" data-i="${i}"><div class="tx"><div class="t1">${que}</div><div class="t2">${[esc(f.fecha), esc(f.detalle), f.estado ? `<span class="est ${esc(f.estado.kind)}">${esc(f.estado.label)}</span>` : ''].filter(Boolean).join(' · ')}</div><span class="lnk">${esc(f.url)}</span></div><div class="ac"><button class="pill-btn press" type="button" data-act="copy" aria-describedby="hd${i}">Copiar</button><button class="pill-btn press" type="button" data-act="utm" aria-describedby="hd${i}">Solo UTM</button><button class="pill-btn press" type="button" data-act="base" aria-describedby="hd${i}">Usar de base</button><button class="pill-btn icon press" type="button" data-act="del" aria-label="Quitar" title="Quitar" aria-describedby="hd${i}">${ic('trash')}</button><span class="sr" id="hd${i}">${que}</span></div></li>`; }).join('');
     pintar(body);
+    if (antes){ const i = D.indexOf(antes.h); body.querySelector(`.fl[data-i="${i}"] [data-act=${antes.act}]`)?.focus({ preventScroll:true }); }
   }
 }
 
@@ -281,7 +293,7 @@ function montarDescargas({ cols, colsExcel = cols, datos, archivo, archivoExcel 
     try{ await bajarExcel(colsExcel, datos(), n, hoja, ancho); listo(xl, n); }
     catch{ xl.textContent = xl.dataset.t; nota('El Excel no se pudo armar porque la librería no cargó, casi siempre por falta de conexión. Descarga el CSV, que abre igual en Excel.', true); }
     xl.removeAttribute('aria-disabled'); });
-  $('#btnVaciar').addEventListener('click', async () => { const n = datos().length; if (await confirmar({ titulo:'¿Vaciar todo el historial?', texto: n===1 ? 'Se borra el único link de esta lista. Si lo necesitas, descárgalo primero.' : `Se borran los ${n} links de esta lista. Si los necesitas, descárgalos primero.`, ok:'Vaciar', escribir:true })){ onVaciar(); nota(''); } });
+  $('#btnVaciar').addEventListener('click', async () => { const n = datos().length; if (await confirmar({ titulo:'¿Vaciar todo el historial?', texto: n===1 ? 'Se borra el único link de esta lista. Si lo necesitas, descárgalo primero.' : `Se borran los ${n} links de esta lista. Si los necesitas, descárgalos primero.`, ok:'Vaciar', escribir:true })){ onVaciar(); nota(''); const v = $('#hBody .vacio-h'); if (v){ v.tabIndex = -1; v.focus(); } } });
 }
 
 /* ============================================================ Listas editables
@@ -298,7 +310,7 @@ class Listas {
     seg.addEventListener('change', e => { this.tab = tabs.find(t => t.key === e.target.value); this.pintar(); });
     $('#cfgBody').addEventListener('click', async e => { const x = e.target.closest('[data-cfg]'); if (!x) return; const it = this.tab.items()[Number(x.dataset.n)]; if (!it) return; const a = x.dataset.cfg;
       if (a === 'quitar' && !await confirmar({ titulo:`¿Quitar ${this.tab.nombre(it)}?`, texto:'Los links que ya generaste no cambian. Solo sale de la lista.', ok:'Quitar' })) return;
-      this.onAccion(this.tab.key, a, it); this.onCambio(); this.pintar(); $$('#cfgBody [data-cfg]')[0]?.focus(); });
+      this.onAccion(this.tab.key, a, it); this.onCambio(); this.pintar(); const n = Number(x.dataset.n), bs = $$('#cfgBody [data-cfg]'); (bs.find(b => Number(b.dataset.n) === n) || bs.filter(b => Number(b.dataset.n) < n).pop() || bs[0])?.focus(); });
     $('#cfgReset').addEventListener('click', async () => { if (await confirmar({ titulo:'¿Restaurar los valores de fábrica?', texto:textoRestaurar, ok:'Restaurar' })){ onRestaurar(); this.onCambio(); this.pintar(avisoHTML('Las listas volvieron a los valores de fábrica.', 'bien')); } });
   }
   abrir(){ this.pintar(); $('#dlgListas').showModal(); }
