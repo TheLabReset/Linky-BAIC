@@ -141,10 +141,10 @@ class Combo {
   }
   opts(){ return Array.from(this.list.querySelectorAll('.dd-o')); }
   setAct(i, scroll=true){ const os = this.opts(); os.forEach(o=>o.classList.remove('act')); this.act = i; if (os[i]){ os[i].classList.add('act'); this.inp.setAttribute('aria-activedescendant', os[i].id); if (scroll) os[i].scrollIntoView({ block:'nearest' }); } else this.inp.removeAttribute('aria-activedescendant'); }
-  /* Al reabrir un campo que ya tiene un valor de la lista se ven todas las opciones; al escribir, filtra. */
+  /* Al reabrir un campo se ven todas las opciones; al escribir, filtra. */
   filtrar(tipeando){
     const q = norm(this.inp.value.trim());
-    const elegido = this.modo === 'lista' ? this._v && this.inp.value === this.labelDe(this._v) : !tipeando && this.items().some(i => (i.valor ?? i.id) === this.inp.value);
+    const elegido = this.modo === 'lista' ? this._v && this.inp.value === this.labelDe(this._v) : !tipeando;
     const muestra = elegido ? '' : q;
     const puntaje = it => { if (!muestra) return 1; const l = norm(it.label), u = norm(it.utm||it.sub||''), sm = sanitizeLive(muestra);
       if (l === muestra || (sm && u === sm)) return 5; if (l.startsWith(muestra)) return 4; if (sm && u.startsWith(sm)) return 3; if (l.split(/[\s:+]+/).some(w => w.startsWith(muestra))) return 2;

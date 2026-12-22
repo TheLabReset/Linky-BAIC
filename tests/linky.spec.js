@@ -224,6 +224,7 @@ test('campos con sugerencias: al reabrir se ven todas; al escribir, filtra', asy
   await page.fill('#cbUrl-i', 'https://baic.pe/modelos/x7'); expect(await n('cbUrl')).toBe(1);
   await page.keyboard.press('Escape'); await page.fill('#cbMot-i', 'bono'); expect(await n('cbMot')).toBe(1);
   await page.keyboard.press('Escape'); await page.click('#cbMot-i'); expect(await n('cbMot')).toBe(3);
+  await page.keyboard.press('Escape'); await page.fill('#cbMot-i', 'texto_propio'); await page.keyboard.press('Escape'); await page.click('#cbMot-i'); expect(await n('cbMot')).toBe(3);
 });
 
 test('copiar solo los UTM: para «Parámetros de URL» de Meta', async ({ page }) => {
