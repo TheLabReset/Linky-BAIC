@@ -133,19 +133,21 @@ class Combo {
   }
   opts(){ return Array.from(this.list.querySelectorAll('.dd-o')); }
   setAct(i, scroll=true){ const os = this.opts(); os.forEach(o=>o.classList.remove('act')); this.act = i; if (os[i]){ os[i].classList.add('act'); this.inp.setAttribute('aria-activedescendant', os[i].id); if (scroll) os[i].scrollIntoView({ block:'nearest' }); } else this.inp.removeAttribute('aria-activedescendant'); }
-  filtrar(){
+  /* Al reabrir un campo que ya tiene un valor de la lista se ven todas las opciones; al escribir, filtra. */
+  filtrar(tipeando){
     const q = norm(this.inp.value.trim());
-    const muestra = this.modo === 'lista' && this._v && this.inp.value === this.labelDe(this._v) ? '' : q;
+    const elegido = this.modo === 'lista' ? this._v && this.inp.value === this.labelDe(this._v) : !tipeando && this.items().some(i => (i.valor ?? i.id) === this.inp.value);
+    const muestra = elegido ? '' : q;
     const puntaje = it => { if (!muestra) return 1; const l = norm(it.label), u = norm(it.utm||it.sub||''), sm = sanitizeLive(muestra);
-      if (l === muestra || u === sm) return 5; if (l.startsWith(muestra)) return 4; if (u.startsWith(sm)) return 3; if (l.split(/[\s:+]+/).some(w => w.startsWith(muestra))) return 2;
-      return (l.includes(muestra) || u.includes(sm) || norm(it.id).includes(sm)) ? 1 : 0; };
+      if (l === muestra || (sm && u === sm)) return 5; if (l.startsWith(muestra)) return 4; if (sm && u.startsWith(sm)) return 3; if (l.split(/[\s:+]+/).some(w => w.startsWith(muestra))) return 2;
+      return (l.includes(muestra) || (sm && (u.includes(sm) || norm(it.id).includes(sm))) || norm(it.sub).includes(muestra) || norm(it.id).includes(muestra)) ? 1 : 0; };
     const grupos = this.grupos().map(g => ({ label:g.label, items: g.items.map(it => [it, puntaje(it)]).filter(x => x[1] > 0).sort((a,b) => b[1]-a[1]).map(x => x[0]) }));
     let extra = null;
     if (this.modo === 'lista' && this.crear && q){ const u = sanitizeValue(this.inp.value); const exacto = this.items().some(it => norm(it.label) === q || it.utm === u || it.id === u); if (u && !exacto) extra = { label:`Agregar «${this.inp.value.trim()}»`, sub:u }; }
     return { grupos, extra };
   }
   show(tipeando){
-    cerrarOtros(this); const { grupos, extra } = this.filtrar();
+    cerrarOtros(this); const { grupos, extra } = this.filtrar(tipeando);
     if (this.modo === 'libre' && !grupos.some(g=>g.items.length)){ this.close(); return; }
     renderOpciones(this.list, this.host.id, grupos, this.modo==='libre' ? '' : this._v, extra);
     this.list.hidden = false; this.inp.setAttribute('aria-expanded','true'); ubicar(this.inp, this.list);

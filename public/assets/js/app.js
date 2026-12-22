@@ -19,11 +19,9 @@ function gruposMotivo(){
   return [{ label:'De la lista', items:cat_ }, { label:'Usados antes', items:usados }];
 }
 function gruposPagina(){
-  const q = F.url ? norm(F.url.inp.value.trim()) : '';
   const mods = visibles('modelos').filter(m=>m.url).map(m => ({ id:m.url, label:m.label, sub:m.url.replace(/^https?:\/\//,''), valor:m.url }));
   const usadas = [...new Set(state.history.map(h=>h.urlDestino))].filter(u => !mods.some(m=>m.id===u)).slice(0,6).map(u => ({ id:u, label:u.replace(/^https?:\/\//,''), valor:u }));
-  const f = arr => arr.filter(it => !q || norm(it.label).includes(q) || norm(it.id).includes(q));
-  return [{ label:'Páginas de modelo', items:f(mods) }, { label:'Usadas antes', items:f(usadas) }];
+  return [{ label:'Páginas de modelo', items:mods }, { label:'Usadas antes', items:usadas }];
 }
 function crearEn(k, extra = {}){ return texto => { const id = sanitizeValue(texto); if (!id) return ''; if (cat(k).some(x=>x.id===id)) return id; cat(k).push({ id, label:texto, utm:id, core:false, hidden:false, ...extra }); store.set(LS.config, state.config); return id; }; }
 

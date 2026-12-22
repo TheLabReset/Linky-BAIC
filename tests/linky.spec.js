@@ -214,3 +214,14 @@ test('sistema visual: rótulos visibles, un solo acento, sin scroll lateral', as
     expect(await page.evaluate(() => document.documentElement.scrollWidth), `ancho ${w}`).toBeLessThanOrEqual(w);
   }
 });
+
+test('campos con sugerencias: al reabrir se ven todas; al escribir, filtra', async ({ page }) => {
+  await abrir(page);
+  const n = cb => page.locator(`#${cb}-l .dd-o`).count();
+  await escribe(page, 'cbMod', 'x55'); await page.click('#cbUrl-i');
+  const todas = await n('cbUrl'); expect(todas).toBeGreaterThan(8);
+  await page.fill('#cbUrl-i', 'baic.pe/modelos/bj40'); expect(await n('cbUrl')).toBe(2);
+  await page.fill('#cbUrl-i', 'https://baic.pe/modelos/x7'); expect(await n('cbUrl')).toBe(1);
+  await page.keyboard.press('Escape'); await page.fill('#cbMot-i', 'bono'); expect(await n('cbMot')).toBe(1);
+  await page.keyboard.press('Escape'); await page.click('#cbMot-i'); expect(await n('cbMot')).toBe(3);
+});
