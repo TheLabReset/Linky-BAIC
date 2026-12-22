@@ -7,7 +7,7 @@ const tecla = (page, k = 'Escape') => page.keyboard.press(k);
 const TRAMOS = {
   async anchos(page, ver) { const b = await bordes(page); expect(b).toEqual([]); for (const w of ANCHOS) { await page.setViewportSize({ width: w, height: 900 }); await ver(w); } await page.locator('.gen:visible').click(); await ver('faltan campos'); },
   async estados(page, ver) {
-    await page.locator('[data-act=base]').first().click(); await ver('lleno');
+    await page.locator('[data-act=base]').first().click(); await ver('lleno'); for (const w of [820, 390, 320]) { await page.setViewportSize({ width: w, height: 900 }); await ver(`lleno ${w}`); } await page.setViewportSize({ width: 1440, height: 1000 });
     await page.fill('#cbUrl-i', 'baic pe'); await tecla(page); await ver('página inválida');
     await page.click('#cbConc-i'); await ver('campo abierto'); await tecla(page);
     await page.click('#ddObj-b'); await ver('desplegable abierto'); await tecla(page);

@@ -86,7 +86,7 @@ test('lo que falta se ve en el link y se marca al intentar generar', async ({ pa
   await escribe(page, 'cbConc', 'satelital'); await escribe(page, 'cbMod', 'x55'); await pill(page, 'ddObj', 'leads');
   await page.click('#segFmt input[value=ppa]', { force: true });
   expect(await page.locator('#url .hueco').allInnerTexts()).toEqual(['público']);
-  expect(await page.getAttribute('#btnGen', 'aria-label')).toBe('Falta el público');
+  await expect(page.locator('#btnGen')).toHaveAccessibleName('Falta el público');
   await page.click('#btnGen', { force: true });
   await expect(page.locator('.field[data-f=publico]')).toHaveClass(/pide/);
   await escribe(page, 'cbPub', 'lal');
@@ -138,11 +138,11 @@ test('generar, copiar, duplicado, nueva pieza, historial y CSV', async ({ page }
   await abrir(page);
   await pieza(page, { conc: 'satelital', mod: 'x55', pub: 'int_bbdd', mot: 'bono' });
   await page.click('#btnGen');
-  await expect(page.locator('#btnGen')).toHaveAttribute('aria-label', 'Copiado');
+  await expect(page.locator('#btnGen')).toHaveAccessibleName('Copiado');
   const clip = await page.evaluate(() => navigator.clipboard.readText());
   expect(clip).toContain('utm_campaign=baic-202609-satelital-leads');
   expect(clip).toContain('utm_content=x55-bono-ppa-int_bbdd');
-  await expect(page.locator('#btnGen')).toHaveAttribute('aria-label', 'Generar y copiar', { timeout: 4000 });
+  await expect(page.locator('#btnGen')).toHaveAccessibleName('Generar y copiar', { timeout: 4000 });
   await page.click('#btnGen');
   await expect(page.locator('#dlgDup')).toBeVisible();
   await page.click('#dupNueva');

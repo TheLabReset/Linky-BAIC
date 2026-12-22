@@ -30,7 +30,6 @@ function bsState(btn, estado, textos = {}){
   for (const [k,v] of Object.entries(textos)) btn.querySelectorAll(`[data-s="${k}"]`).forEach(s => s.textContent = v);
   btn.querySelectorAll('.capa > span').forEach(s => s.style.visibility = s.dataset.s === estado ? 'visible' : 'hidden');
   btn.setAttribute('aria-disabled', estado === 'falta' && !('guia' in btn.dataset) ? 'true' : 'false');
-  const vis = btn.querySelector(`.base [data-s="${estado}"]`); if (vis) btn.setAttribute('aria-label', vis.textContent);
 }
 
 /* ============================================================ Opciones a la vista (radio) */
