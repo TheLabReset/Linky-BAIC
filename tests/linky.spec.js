@@ -301,3 +301,19 @@ test('sin permiso para copiar: el respaldo no pierde el foco', async ({ page }) 
   await page.addInitScript(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('no')); }); await abrir(page);
   await page.focus('#fVer'); await page.evaluate(() => copiar('x')); expect(await page.evaluate(() => document.activeElement.id)).toBe('fVer');
 });
+
+test('dos pestañas: el foco sigue en su fila y Quitar funciona aunque la otra haya guardado', async ({ context }) => {
+  const [a, b] = [await context.newPage(), await context.newPage()]; await abrir(a); await abrir(b);
+  for (const mod of ['x55', 'x35']) { await pieza(a, { conc: 'satelital', mod, pub: 'lal' }); await a.click('#btnGen'); }
+  await expect(b.locator('#hBody .fl')).toHaveCount(2); await b.waitForTimeout(400);
+  await b.bringToFront(); await b.locator('[data-act=copy]').nth(1).focus(); await a.bringToFront(); await pieza(a, { conc: 'satelital', mod: 'x7', pub: 'lal' }); await a.click('#btnGen'); await expect(b.locator('#hBody .fl')).toHaveCount(3);
+  expect(await b.evaluate(() => { const e = document.activeElement; return [e.dataset.act, e.closest('.fl')?.dataset.i]; })).toEqual(['copy', '2']);
+  await b.bringToFront(); await b.locator('[data-act=del]').nth(2).click(); await a.bringToFront(); await pieza(a, { conc: 'satelital', mod: 'bj60', pub: 'lal' }); await a.click('#btnGen'); await expect(b.locator('#hBody .fl')).toHaveCount(4);
+  await b.bringToFront(); await b.click('#cfOk'); await expect(b.locator('#hBody .fl')).toHaveCount(3); await expect(b.locator('#hBody')).not.toContainText('modelos/x55');
+});
+
+test('sin permiso para copiar, la lista del campo no queda abierta; y en Listas el foco no se pierde al quitar el último', async ({ page }) => {
+  await page.addInitScript(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('no')); }); await abrir(page);
+  await page.focus('#cbMot-i'); await page.keyboard.press('Escape'); await page.evaluate(() => copiar('x'));
+  expect(await page.evaluate(() => [document.activeElement.id, document.querySelector('#cbMot-l').hidden])).toEqual(['cbMot-i', true]);
+});

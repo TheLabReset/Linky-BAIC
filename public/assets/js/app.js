@@ -177,7 +177,7 @@ function init(){
   H = new Historial({ datos:()=>state.history, texto:h=>Object.values(h.labels).join(' ')+' '+h.urlFinal,
     pasa:h=>(['*',''].includes(F.hPer.value) || h.periodo===F.hPer.value) && (['*',''].includes(F.hConc.value) || h.labels.conc===F.hConc.value),
     fila:h=>({ titulo:`${h.labels.conc}, ${h.labels.modelo}`, detalle:`${h.labels.plat}, ${h.labels.obj}, ${h.labels.fmt}, ${h.labels.pub}, ${h.labels.msg}${h.version?`, v${h.version}`:''}`, fecha:fecha(h.createdAt), url:h.urlFinal, estado:h.urlStatus }),
-    onBase:usarDeBase, onQuitar(h){ state.history = state.history.filter(y=>y!==h); store.set(LS.history, state.history); historial(); } });
+    onBase:usarDeBase, onQuitar(h){ state.history = state.history.filter(y=>y.id!==h.id); store.set(LS.history, state.history); historial(); } });
   montarDescargas({ cols:COLS, datos:()=>state.history, archivo:()=>`utm_baic_${hoyLima()}`, hoja:'UTMs BAIC', ancho:n=>/URL|utm_c/.test(n) ? 48 : 16, onVaciar(){ state.history = []; store.set(LS.history, state.history); historial(); } });
   L = new Listas({ tabs:TABS, textoRestaurar:'Se borra lo que agregaste y vuelve lo que ocultaste. El historial no se toca.', onCambio:refrescar, onRestaurar(){ state.config = getDefaultConfig(); },
     onAccion(k, a, it){ if (a === 'quitar') cat(k).splice(cat(k).indexOf(it),1); else it.hidden = a === 'ocultar'; } });

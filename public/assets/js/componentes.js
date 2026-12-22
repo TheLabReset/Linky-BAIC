@@ -111,7 +111,7 @@ class Combo {
     const id = host.id;
     host.innerHTML = `<input class="inp${mono?' mono':''}" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${id}-l" id="${id}-i" aria-labelledby="${labelledby}" placeholder="${esc(placeholder)}" spellcheck="false" autocomplete="off"><button type="button" class="combo-tog" tabindex="-1" aria-label="Ver opciones">${ic('chev','chev')}</button><div class="dd-list" role="listbox" id="${id}-l" aria-labelledby="${labelledby}" hidden></div>`;
     this.inp = host.querySelector('input'); this.list = host.querySelector('.dd-list'); pintar(host);
-    this.inp.addEventListener('focus', () => { if (!this.quieto) this.show(false); });
+    this.inp.addEventListener('focus', () => { if (!this.quieto && !focoQuieto) this.show(false); });
     this.inp.addEventListener('click', () => { if (!this.open) this.show(false); });
     this.inp.addEventListener('input', () => {
       if (this.limpiar){ const p = this.inp.selectionStart, a = this.inp.value.length; const v = this.limpiar(this.inp.value); if (v !== this.inp.value){ this.inp.value = v; const np = Math.max(0, p - (a - v.length)); this.inp.setSelectionRange(np, np); } }
@@ -263,12 +263,14 @@ class Historial {
       if (x.dataset.act === 'del' && await confirmar({ titulo:'¿Quitar este link del historial?', texto:`${this.fila(h).titulo}. El link sigue funcionando donde ya lo pegaste; solo sale de esta lista.`, ok:'Quitar' })){ const i = $$('#hBody .fl').indexOf(x.closest('.fl')); this.onQuitar(h); this.pintar(); this.enfocar(i); }
     });
   }
+  /* Una fila se reconoce por cuándo y qué link: el objeto cambia cuando otra pestaña guarda. */
+  clave(h){ return `${h.id || ''}|${h.createdAt}|${this.fila(h).url}`; }
   /* Tras quitar o vaciar: la fila que quedó en ese lugar, o el mensaje de lista vacía (que así se lee). */
   enfocar(i = 0){ const f = $$('#hBody .fl'), el = f.length ? f[Math.min(Math.max(i,0), f.length-1)].querySelector('[data-act=del]') : $('#hBody .vacio-h'); if (el && !f.length) el.tabIndex = -1; el?.focus(); }
   filtrados(){ const q = norm($('#hBuscar').value.trim()); return this.datos().map((h,i)=>[h,i]).filter(([h]) => (!this.grupo || this.g==='*' || this.grupo.de(h)===this.g) && this.pasa(h) && (!q || norm(this.texto(h)).includes(q))); }
   pintar(nuevo){
     const D = this.datos(), n = D.length, L = this.filtrados(), body = $('#hBody');
-    const con = document.activeElement?.closest?.('#hBody [data-act]'), antes = con && { h:this.vistos?.[con.closest('.fl').dataset.i], act:con.dataset.act }; this.vistos = D.slice();
+    const con = document.activeElement?.closest?.('#hBody [data-act]'), antes = con && { k:this.claves?.[con.closest('.fl').dataset.i], act:con.dataset.act }; this.claves = D.map(h => this.clave(h));
     $$('[data-con-historial]').forEach(e => e.hidden = !n);
     if (this.grupo){
       const items = [{ id:'*', label:`Todas ${n}` }, ...this.grupo.items.map(g => ({ id:g.id, label:`${g.label} ${D.filter(h=>this.grupo.de(h)===g.id).length}` }))];
@@ -279,7 +281,7 @@ class Historial {
     body.innerHTML = L.slice(0, this.n).map(([h,i]) => { const f = this.fila(h), que = esc(f.titulo);
       return `<li class="fl${h===nuevo?' nueva':''}" data-i="${i}"><div class="tx"><div class="t1">${que}</div><div class="t2">${[esc(f.fecha), esc(f.detalle), f.estado ? `<span class="est ${esc(f.estado.kind)}">${esc(f.estado.label)}</span>` : ''].filter(Boolean).join(' · ')}</div><span class="lnk">${esc(f.url)}</span></div><div class="ac"><button class="pill-btn press" type="button" data-act="copy" aria-describedby="hd${i}">Copiar</button><button class="pill-btn press" type="button" data-act="utm" aria-describedby="hd${i}">Solo UTM</button><button class="pill-btn press" type="button" data-act="base" aria-describedby="hd${i}">Usar de base</button><button class="pill-btn icon press" type="button" data-act="del" aria-label="Quitar" title="Quitar" aria-describedby="hd${i}">${ic('trash')}</button><span class="sr" id="hd${i}">${que}</span></div></li>`; }).join('');
     pintar(body);
-    if (antes){ const i = D.indexOf(antes.h); body.querySelector(`.fl[data-i="${i}"] [data-act=${antes.act}]`)?.focus({ preventScroll:true }); }
+    if (antes){ const i = this.claves.indexOf(antes.k); body.querySelector(`.fl[data-i="${i}"] [data-act=${antes.act}]`)?.focus({ preventScroll:true }); }
   }
 }
 
@@ -310,7 +312,7 @@ class Listas {
     seg.addEventListener('change', e => { this.tab = tabs.find(t => t.key === e.target.value); this.pintar(); });
     $('#cfgBody').addEventListener('click', async e => { const x = e.target.closest('[data-cfg]'); if (!x) return; const it = this.tab.items()[Number(x.dataset.n)]; if (!it) return; const a = x.dataset.cfg;
       if (a === 'quitar' && !await confirmar({ titulo:`¿Quitar ${this.tab.nombre(it)}?`, texto:'Los links que ya generaste no cambian. Solo sale de la lista.', ok:'Quitar' })) return;
-      this.onAccion(this.tab.key, a, it); this.onCambio(); this.pintar(); const n = Number(x.dataset.n), bs = $$('#cfgBody [data-cfg]'); (bs.find(b => Number(b.dataset.n) === n) || bs.filter(b => Number(b.dataset.n) < n).pop() || bs[0])?.focus(); });
+      this.onAccion(this.tab.key, a, it); this.onCambio(); this.pintar(); const n = Number(x.dataset.n), bs = $$('#cfgBody [data-cfg]'); (bs.find(b => Number(b.dataset.n) === n) || bs.filter(b => Number(b.dataset.n) < n).pop() || bs[0] || $(`#cfg-${this.tab.campos[0].id}`))?.focus(); });
     $('#cfgReset').addEventListener('click', async () => { if (await confirmar({ titulo:'¿Restaurar los valores de fábrica?', texto:textoRestaurar, ok:'Restaurar' })){ onRestaurar(); this.onCambio(); this.pintar(avisoHTML('Las listas volvieron a los valores de fábrica.', 'bien')); } });
   }
   abrir(){ this.pintar(); $('#dlgListas').showModal(); }
