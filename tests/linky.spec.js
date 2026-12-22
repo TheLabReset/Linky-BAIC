@@ -248,3 +248,9 @@ test('avisa los errores de pegado sin bloquear, y sugiere la página de cotizaci
   await page.fill('#cbUrl-i', 'cotizar x35'); await page.locator('#cbUrl-l .dd-o').first().click();
   expect(await val(page, 'url')).toBe('https://baic.pe/cotiza?modelo=x35'); await expect(page.locator('#avisoUrl .aviso')).toHaveCount(0);
 });
+
+test('solo los UTM: nunca copia los viejos que ya traía la página', async ({ page }) => {
+  await abrir(page);
+  const r = await page.evaluate(() => { const n = 'utm_source=a&utm_medium=b&utm_campaign=c&utm_content=d'; const antes = soloUtm(`https://x.pe/?q=1&${n}#/ruta?utm_source=viejo`); document.documentElement.dataset.utmAlFinal = ''; return [antes === n, soloUtm(`https://x.pe/?utm_source=viejo&utm_content=viejo#ancla?${n}`) === n]; });
+  expect(r).toEqual([true, true]);
+});

@@ -35,8 +35,10 @@ function parseURL(raw){
   catch{ return { ok:false, msg:`«${String(raw).trim().slice(0,40)}» no es una dirección web. Pega el link tal como aparece en el navegador.` }; }
 }
 /* Solo los UTM del link, para el campo «Parámetros de URL» de Meta: ahí el link entero rompe la medición.
-   Visto el 22/12/2026 en anuncios reales: Meta toma «https://…?utm_source» como nombre y se pierde la plataforma. */
-function soloUtm(link){ const u = {}; for (const m of String(link).matchAll(/[?&#]((utm_(?:source|medium|campaign|content))=[^&#]*)/g)) u[m[2]] = m[1]; return ['utm_source','utm_medium','utm_campaign','utm_content'].map(k => u[k]).filter(Boolean).join('&'); }
+   Visto el 22/12/2026 en anuncios reales: Meta toma «https://…?utm_source» como nombre y se pierde la plataforma.
+   Los UTM van antes del #; la marca que los escribe siempre al final (San Fernando) lo dice con <html data-utm-al-final>.
+   Así no se copian los UTM viejos que ya traía la página. */
+function soloUtm(link){ const s = String(link), u = {}, de = 'utmAlFinal' in document.documentElement.dataset ? s : s.split('#')[0]; for (const m of de.matchAll(/[?&#]((utm_(?:source|medium|campaign|content))=[^&#]*)/g)) u[m[2]] = m[1]; return ['utm_source','utm_medium','utm_campaign','utm_content'].map(k => u[k]).filter(Boolean).join('&'); }
 /* Errores de pegado que dejan un link válido pero equivocado. Solo se avisan: el link sale igual. */
 function pegadoRaro(raw){
   const s = String(raw || '').trim(), out = [];
