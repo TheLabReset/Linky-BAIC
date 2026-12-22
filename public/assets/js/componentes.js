@@ -1,5 +1,7 @@
-/* Linky BAIC · componentes
-   Íconos, botón-estado, desplegable de píldora y campo que se escribe y sugiere. */
+/* Linky · componentes (idéntico en los tres repos)
+   Íconos, botón-estado, opciones, desplegable, campo con sugerencias, panel del link,
+   historial, confirmación, duplicados y listas editables.
+   Espera de la marca (utm.js): sanitizeLive y sanitizeValue. */
 "use strict";
 
 const ICONS = {
@@ -14,14 +16,32 @@ const ICONS = {
 function pintar(root=document){ root.querySelectorAll('svg[data-i]').forEach(s=>{ s.setAttribute('viewBox','0 0 24 24'); s.setAttribute('fill','none'); s.setAttribute('stroke','currentColor'); s.setAttribute('stroke-width','2'); s.setAttribute('stroke-linecap','round'); s.setAttribute('stroke-linejoin','round'); s.setAttribute('aria-hidden','true'); s.innerHTML = ICONS[s.dataset.i] || ''; }); }
 const ic = (n, cls='') => `<svg data-i="${n}"${cls?` class="${cls}"`:''}></svg>`;
 
-/* ============================================================ Botón-estado */
+/* ============================================================ Botón-estado
+   montarBs(btn, { falta:'', listo:'Generar y copiar', hecho:'Copiado' })
+   montarBs arma las dos capas; bsState cambia de estado y, si hace falta, de texto. */
+function montarBs(btn, textos){
+  const capa = Object.entries(textos).map(([k,v]) => `<span data-s="${k}">${esc(v)}</span>`).join('');
+  btn.innerHTML = `<span class="capa base">${capa}</span><span class="capa top" aria-hidden="true">${capa}</span>`;
+  bsState(btn, 'listo');
+}
+/* data-guia: el botón en «falta» sigue sirviendo (lleva al campo que falta), así que no se anuncia deshabilitado. */
 function bsState(btn, estado, textos = {}){
-  btn.classList.remove('falta','listo','hecho','trabaja'); btn.classList.add(estado);
+  btn.classList.remove('falta','listo','hecho'); btn.classList.add(estado);
   for (const [k,v] of Object.entries(textos)) btn.querySelectorAll(`[data-s="${k}"]`).forEach(s => s.textContent = v);
   btn.querySelectorAll('.capa > span').forEach(s => s.style.visibility = s.dataset.s === estado ? 'visible' : 'hidden');
-  btn.setAttribute('aria-disabled', estado === 'falta' || estado === 'trabaja' ? 'true' : 'false');
+  btn.setAttribute('aria-disabled', estado === 'falta' && !('guia' in btn.dataset) ? 'true' : 'false');
   const vis = btn.querySelector(`.base [data-s="${estado}"]`); if (vis) btn.setAttribute('aria-label', vis.textContent);
 }
+
+/* ============================================================ Opciones a la vista (radio) */
+const opsHTML = (name, items, sel) => items.map(it => `<label><input type="radio" name="${name}" value="${esc(it.id)}" ${it.id===sel?'checked':''}><span>${esc(it.label)}</span></label>`).join('');
+const radio = n => { const r = document.querySelector(`input[name="${n}"]:checked`); return r ? r.value : ''; };
+const setRadio = (n, v) => { const r = document.querySelector(`input[name="${n}"][value="${CSS.escape(v)}"]`); if (r) r.checked = true; else clearRadio(n); };
+const clearRadio = n => $$(`input[name="${n}"]`).forEach(r => r.checked = false);
+
+/* ============================================================ Avisos en el lugar */
+const avisoHTML = (texto, tipo = 'info') => `<div class="aviso${tipo==='bloquea'?' bloquea':''}">${ic(tipo==='bloquea'?'alert':tipo==='bien'?'check':'info')}<span>${esc(texto)}</span></div>`;
+function ponerAviso(sel, html){ const el = typeof sel === 'string' ? $(sel) : sel; if (el._h === html) return; el._h = html; el.innerHTML = html; pintar(el); }
 
 /* ============================================================ Lista flotante compartida */
 function renderOpciones(list, prefix, groups, selected, extra){
@@ -41,7 +61,7 @@ class Pill {
   constructor(host, { labelledby, placeholder, onChange }){
     this.host = host; this.ph = placeholder; this.onChange = onChange; this.groups = []; this._v = ''; this.act = -1; this.buf=''; this.bufT=0;
     const id = host.id;
-    host.innerHTML = `<button type="button" class="dd-btn press" aria-haspopup="listbox" aria-expanded="false" id="${id}-b" aria-labelledby="${labelledby} ${id}-b"><span class="v ph"></span>${ic('chev','chev')}</button><div class="dd-list" role="listbox" tabindex="-1" id="${id}-l" aria-labelledby="${labelledby}" hidden></div>`;
+    host.innerHTML = `<button type="button" class="dd-btn press" aria-haspopup="listbox" aria-expanded="false" id="${id}-b" aria-labelledby="${labelledby} ${id}-b"><span class="v ph"></span>${ic('chev','chev')}</button><div class="dd-list" role="listbox" tabindex="0" id="${id}-l" aria-labelledby="${labelledby}" hidden></div>`;
     this.btn = host.querySelector('.dd-btn'); this.list = host.querySelector('.dd-list'); pintar(host);
     this.btn.addEventListener('click', () => this.open ? this.close(true) : this.show());
     this.btn.addEventListener('keydown', e => { if (['ArrowDown','ArrowUp','Enter',' '].includes(e.key)){ e.preventDefault(); this.show(); } });
@@ -84,7 +104,7 @@ class Combo {
     const id = host.id;
     host.innerHTML = `<input class="inp${mono?' mono':''}" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${id}-l" id="${id}-i" aria-labelledby="${labelledby}" placeholder="${esc(placeholder)}" spellcheck="false" autocomplete="off"><button type="button" class="combo-tog" tabindex="-1" aria-label="Ver opciones">${ic('chev','chev')}</button><div class="dd-list" role="listbox" id="${id}-l" aria-labelledby="${labelledby}" hidden></div>`;
     this.inp = host.querySelector('input'); this.list = host.querySelector('.dd-list'); pintar(host);
-    this.inp.addEventListener('focus', () => this.show(false));
+    this.inp.addEventListener('focus', () => { if (!this.quieto) this.show(false); });
     this.inp.addEventListener('click', () => { if (!this.open) this.show(false); });
     this.inp.addEventListener('input', () => {
       if (this.limpiar){ const p = this.inp.selectionStart, a = this.inp.value.length; const v = this.limpiar(this.inp.value); if (v !== this.inp.value){ this.inp.value = v; const np = Math.max(0, p - (a - v.length)); this.inp.setSelectionRange(np, np); } }
@@ -100,6 +120,8 @@ class Combo {
     this.inp.addEventListener('blur', () => { this.close(); this.confirmar(); });
     FLOT.push(this);
   }
+  /* foco sin abrir la lista: cuando lo mueve la herramienta, la lista taparía el campo siguiente */
+  enfocar(){ this.quieto = true; this.inp.focus(); this.quieto = false; }
   get open(){ return !this.list.hidden; }
   get value(){ return this._v; }
   set value(v){ this.set(v, false); }
@@ -157,3 +179,143 @@ class Combo {
 const FLOT = [];
 function cerrarOtros(yo){ FLOT.forEach(p => { if (p !== yo && p.open) p.close(false); }); }
 function ubicar(ancla, list){ const r = ancla.getBoundingClientRect(); list.classList.toggle('up', window.innerHeight - r.bottom < 260 && r.top > 320); }
+
+/* ============================================================ Panel «Tu link»
+   Dos botones (el del panel y el de la barra del celular) que siempre dicen lo mismo.
+   Espera: #url, #partes, #notaGen, #mini y los botones .gen */
+const Panel = {
+  antes:{}, t:0, onGenerar:null,
+  init(onGenerar){
+    this.onGenerar = onGenerar;
+    $$('.gen').forEach(b => { b.dataset.guia = ''; montarBs(b, { falta:'', listo:'Generar y copiar', hecho:'Copiado' }); b.addEventListener('click', () => onGenerar()); });
+    document.addEventListener('keydown', e => { if ((e.ctrlKey||e.metaKey) && e.key === 'Enter' && !document.querySelector('dialog[open]')){ e.preventDefault(); FLOT.forEach(p=>p.open&&p.close(false)); if (document.activeElement?.blur) document.activeElement.blur(); onGenerar(); } });
+  },
+  /* html: el link con huecos; mini: texto de la barra; falta: '' si está completo; partes: [{ id, rotulo, html }] */
+  pintar({ html, mini = '', falta = '', partes = [] }){
+    const u = $('#url'); if (u._h !== html){ u._h = html; u.innerHTML = html; }
+    $('#mini').textContent = mini;
+    const cambia = p => this.antes[p.id] !== undefined && this.antes[p.id] !== p.html;
+    $('#partes').innerHTML = partes.map(p => `<div class="${cambia(p)?'toca':''}"><dt>${esc(p.rotulo)}</dt><dd>${p.html}</dd></div>`).join('');
+    this.antes = Object.fromEntries(partes.map(p => [p.id, p.html]));
+    if (!this.t || falta){ clearTimeout(this.t); this.t = 0; $$('.gen').forEach(b => bsState(b, falta ? 'falta' : 'listo', falta ? { falta } : {})); }
+  },
+  hecho(ok){
+    const nota = !storageOk ? 'Este navegador no deja guardar el historial. El link igual se copió.' : ok ? '' : 'El navegador no dejó copiar solo. El link quedó arriba del historial.';
+    this.decir(ok && storageOk ? 'Link copiado y guardado en el historial.' : nota, !(ok && storageOk));
+    $$('.gen').forEach(b => bsState(b, 'hecho', { hecho: ok ? 'Copiado' : 'Cópialo del historial' }));
+    clearTimeout(this.t); this.t = setTimeout(() => { this.t = 0; $$('.gen').forEach(b => bsState(b, 'listo')); }, 2200);
+  },
+  decir(txt, mal = false){ $('#notaGen').textContent = txt; $('#notaGen').classList.toggle('mal', mal); },
+  limpio(){ clearTimeout(this.t); this.t = 0; this.decir(''); }
+};
+const hueco = n => `<span class="hueco">${esc(n)}</span>`;
+/* Marca los campos que faltan y lleva al primero. campos: ['modelo','publico'] = data-f */
+function pedir(campos){ campos.forEach(k => $(`.field[data-f="${k}"]`)?.classList.add('pide')); const f = $(`.field[data-f="${campos[0]}"]`); const el = f?.querySelector('input:checked,input:not(:disabled),.dd-btn'); if (el){ el.focus(); f.scrollIntoView({ block:'nearest' }); } }
+
+/* ============================================================ Confirmación
+   Espera <dialog id="dlgConf"> con #cfT, #cfTxt, #cfEscribir, #cfInp y #cfOk */
+function confirmar({ titulo, texto, ok, escribir=false }){
+  return new Promise(res => { const d = $('#dlgConf'), btn = $('#cfOk'); $('#cfT').textContent = titulo; $('#cfTxt').textContent = texto; $('#cfEscribir').hidden = !escribir; $('#cfInp').value = '';
+    montarBs(btn, { falta:'Escribe BORRAR', listo:ok }); const upd = () => bsState(btn, !escribir || $('#cfInp').value.trim().toUpperCase()==='BORRAR' ? 'listo' : 'falta'); upd(); $('#cfInp').oninput = upd;
+    let r = false; const si = () => { if (btn.getAttribute('aria-disabled')==='true') return; r = true; d.close(); }; btn.onclick = si; $('#cfInp').onkeydown = e => { if (e.key==='Enter'){ e.preventDefault(); si(); } };
+    d.onclose = () => res(r); d.showModal(); (escribir ? $('#cfInp') : btn).focus(); });
+}
+
+/* ============================================================ Link repetido
+   Espera <dialog id="dlgDup"> con #dupTxt, #dupCopiar y #dupNueva. nueva es opcional:
+   { texto, hacer } para crear otra versión o guardarla igual. */
+function avisarDuplicado({ texto, url, nueva }){
+  const d = $('#dlgDup'), c = $('#dupCopiar'), n = $('#dupNueva');
+  $('#dupTxt').textContent = texto; c.textContent = 'Copiar la que ya existe';
+  c.onclick = async () => { const ok = await copiar(url); c.textContent = ok ? 'Copiada' : 'No se pudo copiar'; if (ok) setTimeout(()=>d.close(), 900); };
+  n.hidden = !nueva; if (nueva){ montarBs(n, { listo:nueva.texto }); n.onclick = () => { d.close(); nueva.hacer(); }; }
+  d.showModal();
+}
+
+/* ============================================================ Historial
+   datos(): arreglo completo, lo más nuevo primero. Cada fila se nombra por su posición ahí.
+   fila(h) => { titulo, detalle, fecha, url, estado:{ kind, label } | null }
+   texto(h): dónde busca. grupo: { items:[{id,label}], de:h=>id } para el filtro con cantidades.
+   pasa(h): filtros extra de la marca. */
+class Historial {
+  constructor(cfg){
+    Object.assign(this, { pasa:()=>true, tope:50 }, cfg); this.g = '*'; this.n = this.tope;
+    $('#hBuscar').addEventListener('input', () => { this.n = this.tope; this.pintar(); });
+    if (this.grupo) $('#hGrupo').addEventListener('change', e => { this.g = e.target.value; this.n = this.tope; this.pintar(); });
+    $('#hMas').addEventListener('click', () => { const i = this.n; this.n += this.tope; this.pintar(); $$('#hBody .fl')[i]?.querySelector('button')?.focus(); });
+    $('#hBody').addEventListener('click', async e => {
+      const x = e.target.closest('button[data-act]'); if (!x) return; const h = this.datos()[Number(x.closest('.fl').dataset.i)]; if (!h) return;
+      if (x.dataset.act === 'copy'){ const ok = await copiar(this.fila(h).url); x.textContent = ok ? 'Copiado' : 'No se pudo'; $('#hDice').textContent = ok ? 'Link copiado.' : 'El navegador no dejó copiar.'; clearTimeout(x._t); x._t = setTimeout(() => x.textContent = 'Copiar', 1800); }
+      if (x.dataset.act === 'base') this.onBase(h);
+      if (x.dataset.act === 'del' && await confirmar({ titulo:'¿Quitar este link del historial?', texto:`${this.fila(h).titulo}. El link sigue funcionando donde ya lo pegaste; solo sale de esta lista.`, ok:'Quitar' })){ this.onQuitar(h); this.pintar(); $('#hBuscar').focus(); }
+    });
+  }
+  filtrados(){ const q = norm($('#hBuscar').value.trim()); return this.datos().map((h,i)=>[h,i]).filter(([h]) => (!this.grupo || this.g==='*' || this.grupo.de(h)===this.g) && this.pasa(h) && (!q || norm(this.texto(h)).includes(q))); }
+  pintar(nuevo){
+    const D = this.datos(), n = D.length, L = this.filtrados(), body = $('#hBody');
+    $$('[data-con-historial]').forEach(e => e.hidden = !n);
+    if (this.grupo){
+      const items = [{ id:'*', label:`Todas ${n}` }, ...this.grupo.items.map(g => ({ id:g.id, label:`${g.label} ${D.filter(h=>this.grupo.de(h)===g.id).length}` }))];
+      if ($$('#hGrupo input').length !== items.length) $('#hGrupo').innerHTML = opsHTML('hg', items, this.g); else $$('#hGrupo span').forEach((s,i) => s.textContent = items[i].label);
+    }
+    $('#hMas').hidden = L.length <= this.n; $('#hMas').textContent = `Ver ${Math.min(this.tope, L.length - this.n)} más de ${L.length}`;
+    if (!L.length){ body.innerHTML = `<li class="vacio-h">${n ? 'Ningún link coincide con lo que buscas.' : 'Los links que generes aparecen acá.'}</li>`; return; }
+    body.innerHTML = L.slice(0, this.n).map(([h,i]) => { const f = this.fila(h), que = esc(f.titulo);
+      return `<li class="fl${h===nuevo?' nueva':''}" data-i="${i}"><div class="tx"><div class="t1">${que}</div><div class="t2">${[esc(f.fecha), esc(f.detalle), f.estado ? `<span class="est ${f.estado.kind}">${esc(f.estado.label)}</span>` : ''].filter(Boolean).join(' · ')}</div><span class="lnk">${esc(f.url)}</span></div><div class="ac"><button class="pill-btn press" type="button" data-act="copy" aria-describedby="hd${i}">Copiar</button><button class="pill-btn press" type="button" data-act="base" aria-describedby="hd${i}">Usar de base</button><button class="pill-btn press" type="button" data-act="del" aria-describedby="hd${i}">Quitar</button><span class="sr" id="hd${i}">${que}</span></div></li>`; }).join('');
+  }
+}
+
+/* Botones CSV, Excel y Vaciar. onVaciar borra los datos; las columnas son de cada marca. */
+function montarDescargas({ cols, colsExcel = cols, datos, archivo, archivoExcel = archivo, hoja, ancho, onVaciar }){
+  const nota = (t, mal=false) => { $('#notaDesc').textContent = t; $('#notaDesc').classList.toggle('mal', mal); };
+  const listo = (b, n) => { const t = b.dataset.t; b.textContent = 'Descargado'; clearTimeout(b._t); b._t = setTimeout(() => b.textContent = t, 2000); nota(`${n} está en tu carpeta de descargas.`); };
+  const csv = $('#btnCsv'), xl = $('#btnXlsx'); [csv, xl].forEach(b => b.dataset.t = b.textContent);
+  csv.addEventListener('click', () => { const n = `${archivo()}.csv`; bajarCSV(cols, datos(), n); listo(csv, n); });
+  xl.addEventListener('click', async () => { if (xl.getAttribute('aria-disabled') === 'true') return; xl.setAttribute('aria-disabled','true'); xl.textContent = 'Armando la hoja…'; const n = `${archivoExcel()}.xlsx`;
+    try{ await bajarExcel(colsExcel, datos(), n, hoja, ancho); listo(xl, n); }
+    catch{ xl.textContent = xl.dataset.t; nota('El Excel no se pudo armar porque la librería no cargó, casi siempre por falta de conexión. Descarga el CSV, que abre igual en Excel.', true); }
+    xl.removeAttribute('aria-disabled'); });
+  $('#btnVaciar').addEventListener('click', async () => { const n = datos().length; if (await confirmar({ titulo:'¿Vaciar todo el historial?', texto: n===1 ? 'Se borra el único link de esta lista. Si lo necesitas, descárgalo primero.' : `Se borran los ${n} links de esta lista. Si los necesitas, descárgalos primero.`, ok:'Vaciar', escribir:true })){ onVaciar(); nota(''); } });
+}
+
+/* ============================================================ Listas editables
+   Espera <dialog id="dlgListas"> con #segListas, #cfgBody y #cfgReset. Cada pestaña:
+   { key, label, uno, nota?, items(), nombre(it), valor(it), detalle?(it), etiquetas?(it) => [texto],
+     accion(it) => 'ocultar' | 'mostrar' | 'quitar' | null,
+     campos:[{ id, label, ph?, mono?, full?, inicial?, opciones?:[{id,label}] }],  // el primero es el nombre
+     previa(v) => texto que queda en el link, agregar(v) => { error } | { bien } }
+   onAccion(tab, accion, it) y onCambio() los pone la marca. */
+class Listas {
+  constructor({ tabs, onAccion, onCambio, onRestaurar, textoRestaurar }){
+    Object.assign(this, { tabs, onAccion, onCambio }); this.tab = tabs[0];
+    const seg = $('#segListas'); seg.innerHTML = opsHTML('tab', tabs.map(t => ({ id:t.key, label:t.label })), this.tab.key);
+    seg.addEventListener('change', e => { this.tab = tabs.find(t => t.key === e.target.value); this.pintar(); });
+    $('#cfgBody').addEventListener('click', async e => { const x = e.target.closest('[data-cfg]'); if (!x) return; const it = this.tab.items()[Number(x.dataset.n)]; if (!it) return; const a = x.dataset.cfg;
+      if (a === 'quitar' && !await confirmar({ titulo:`¿Quitar ${this.tab.nombre(it)}?`, texto:'Los links que ya generaste no cambian. Solo sale de la lista.', ok:'Quitar' })) return;
+      this.onAccion(this.tab.key, a, it); this.onCambio(); this.pintar(); $$('#cfgBody [data-cfg]')[0]?.focus(); });
+    $('#cfgReset').addEventListener('click', async () => { if (await confirmar({ titulo:'¿Restaurar los valores de fábrica?', texto:textoRestaurar, ok:'Restaurar' })){ onRestaurar(); this.onCambio(); this.pintar(avisoHTML('Las listas volvieron a los valores de fábrica.', 'bien')); } });
+  }
+  abrir(){ this.pintar(); $('#dlgListas').showModal(); }
+  valores(){ return Object.fromEntries(this.tab.campos.map(c => [c.id, c.opciones ? radio(`cfg-${c.id}`) : $(`#cfg-${c.id}`).value])); }
+  pintar(msg = ''){
+    const t = this.tab, B = $('#cfgBody'), rot = { ocultar:'Ocultar', mostrar:'Mostrar', quitar:'Quitar' };
+    const filas = t.items().map((it,n) => { const a = t.accion(it), d = t.detalle?.(it); return `<li class="it${a==='mostrar'?' oculto':''}"><div><div class="n1">${esc(t.nombre(it))}${(t.etiquetas?.(it)||[]).map(x=>`<span class="tag">${esc(x)}</span>`).join('')}</div><div class="n2"><code>${esc(t.valor(it))}</code>${d?` · ${esc(d)}`:''}</div></div>${a?`<button class="pill-btn press" type="button" data-cfg="${a}" data-n="${n}" data-id="${esc(it.id)}" aria-label="${rot[a]} ${esc(t.nombre(it))}">${rot[a]}</button>`:''}</li>`; }).join('');
+    B.innerHTML = `${t.nota?`<p class="nota" style="margin-bottom:12px">${esc(t.nota)}</p>`:''}<form class="cfg" novalidate><div class="add">${t.campos.map((c,i) => `<div class="field${c.full||c.opciones?' full':''}">${c.opciones ? `<span class="lbl" id="cfgl-${c.id}">${esc(c.label)}</span><div class="ops" role="radiogroup" aria-labelledby="cfgl-${c.id}">${opsHTML(`cfg-${c.id}`, c.opciones, c.inicial ?? c.opciones[0].id)}</div>` : `<label class="lbl" for="cfg-${c.id}">${esc(c.label)}</label><input class="inp${c.mono?' mono':''}" id="cfg-${c.id}" type="text" autocomplete="off" placeholder="${esc(c.ph||'')}">`}</div>`).join('')}
+      <div class="full add-f"><p class="nota">En el link queda: <span class="mono" id="cfgPrev">…</span></p><button class="bs" type="submit" id="cfgAdd"></button></div></div><div role="status" id="cfgMsg">${msg}</div></form><ul class="lista">${filas || '<li class="vacio-h">Esta lista está vacía.</li>'}</ul>`;
+    pintar(B); montarBs($('#cfgAdd'), { falta:'Escribe un nombre', listo:'Agregar' });
+    const f = B.querySelector('form'), upd = () => { const p = t.previa(this.valores()); $('#cfgPrev').textContent = p || '…'; bsState($('#cfgAdd'), p ? 'listo' : 'falta'); };
+    f.addEventListener('input', upd); upd();
+    f.addEventListener('submit', e => { e.preventDefault(); const r = t.agregar(this.valores()); if (r.error) return ponerAviso('#cfgMsg', avisoHTML(r.error, 'bloquea')); this.onCambio(); this.pintar(avisoHTML(r.bien, 'bien')); $(`#cfg-${t.campos[0].id}`).focus(); });
+  }
+}
+
+/* ============================================================ Página y diálogos */
+function pintarTema(){ const claro = document.documentElement.dataset.theme === 'light', b = $('#btnTema'); b.innerHTML = ic(claro ? 'moon' : 'sun'); b.setAttribute('aria-label', claro ? 'Usar modo oscuro' : 'Usar modo claro'); b.title = b.getAttribute('aria-label'); pintar(b); $('meta[name="theme-color"]')?.setAttribute('content', claro ? '#FAFAF8' : '#000000'); }
+/* guardar(t): cada marca guarda el tema con el formato que ya usaba. */
+function montarPagina({ guardarTema }){
+  $('#btnTema').addEventListener('click', () => { const t = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'; if (t === 'light') document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; guardarTema(t); pintarTema(); });
+  $$('dialog [data-cerrar]').forEach(x => x.addEventListener('click', () => x.closest('dialog').close()));
+  $$('dialog').forEach(d => d.addEventListener('pointerdown', e => { if (e.target === d && d.id !== 'dlgConf'){ const r = d.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close(); } }));
+  $('#btnAyuda').addEventListener('click', () => { const d = $('#dlgAyuda'); d.showModal(); d.querySelector('.m-c')?.scrollTo(0,0); });
+  pintarTema(); pintar();
+}

@@ -1,5 +1,16 @@
 # Cambios
 
+## 1.1.0 · en revisión · 22 de diciembre de 2026
+
+Ninguna UTM cambia: 426 links sacados de la 1.0.0 salen idénticos (`tests/referencia/`).
+
+- El color pasa del azul del módulo al rojo de BAIC, con contraste AA en oscuro y claro.
+- El link y «Generar y copiar» quedan siempre a la vista, con el detalle de cada parte.
+- Historial en filas que no se cortan, 50 a la vez. Listas con el formulario para agregar arriba.
+- Textos de 14 px o más, controles de 44 px, foco visible, avisos para lectores de pantalla.
+- El tema claro ya no parpadea al cargar. Los archivos se llaman con la fecha de Lima.
+- Pruebas nuevas de referencia y de accesibilidad.
+
 ## 1.0.0 · publicado · 30 de setiembre de 2026
 
 En https://linky-baic.netlify.app, con publicación automática desde `main`. Sin cambios de comportamiento respecto de lo aprobado.

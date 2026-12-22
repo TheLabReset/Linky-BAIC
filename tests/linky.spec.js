@@ -146,7 +146,7 @@ test('generar, copiar, duplicado, nueva pieza, historial y CSV', async ({ page }
   await page.click('#btnGen');
   await expect(page.locator('#dlgDup')).toBeVisible();
   await page.click('#dupNueva');
-  await expect(page.locator('#hBody tr:first-child .lnk')).toContainText('int_bbdd-v2');
+  await expect(page.locator('#hBody .fl:first-child .lnk')).toContainText('int_bbdd-v2');
   await page.click('#btnNueva');
   expect(await page.evaluate(() => { const F = window.linky.F; return [F.conc.value, F.obj.value, F.mod.value, F.mot.value]; })).toEqual(['satelital', 'leads', '', '']);
   await pieza(page, { conc: 'satelital', mod: 'x35', fmt: 'ppv', pub: 'lal', mot: 'cyber_wow' });
@@ -154,8 +154,8 @@ test('generar, copiar, duplicado, nueva pieza, historial y CSV', async ({ page }
   await page.click('#cbMot-i');
   await expect(page.locator('#cbMot-l')).toContainText('cyber_wow');
   await page.keyboard.press('Escape');
-  await page.click('#hBody tr:first-child [data-act=copy]');
-  await expect(page.locator('#hBody tr:first-child [data-act=copy]')).toHaveAttribute('aria-label', 'Copiado');
+  await page.click('#hBody .fl:first-child [data-act=copy]');
+  await expect(page.locator('#hBody .fl:first-child [data-act=copy]')).toHaveText('Copiado');
   const [descarga] = await Promise.all([page.waitForEvent('download'), page.click('#btnCsv')]);
   const csv = await (await descarga.createReadStream()).toArray();
   const texto = Buffer.concat(csv);
@@ -191,11 +191,11 @@ test('recuerda plataforma, concesionario y objetivo, y migra catálogos', async 
 test('listas: agregar limpia el valor y los de fábrica solo se ocultan', async ({ page }) => {
   await abrir(page);
   await page.click('#btnListas');
-  await page.fill('#cfgNom', 'San Martín + Norte');
+  await page.fill('#cfg-nombre', 'San Martín + Norte');
   await expect(page.locator('#cfgPrev')).toHaveText('san_martin_norte');
   await page.click('#cfgAdd');
   expect(await page.evaluate(() => window.linky.F.conc.items().some(i => i.id === 'san_martin_norte'))).toBe(true);
-  await expect(page.locator('#cfgBody [data-id=satelital]')).toHaveAttribute('data-cfg', 'ver');
+  await expect(page.locator('#cfgBody [data-id=satelital]')).toHaveAttribute('data-cfg', 'ocultar');
 });
 
 test('sistema visual: rótulos visibles, un solo acento, sin scroll lateral', async ({ page }) => {
@@ -208,7 +208,7 @@ test('sistema visual: rótulos visibles, un solo acento, sin scroll lateral', as
     .map(b => b.id || b.dataset.act));
   expect(vacios).toEqual([]);
   const colores = await page.evaluate(() => { const s = new Set(); for (const el of document.querySelectorAll('body *')) { const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || el.closest('[hidden],dialog:not([open])')) continue; for (const p of ['color', 'backgroundColor', 'borderTopColor']) { const m = cs[p].match(/rgba?\((\d+), (\d+), (\d+)/); if (!m) continue; const [r, g, b] = m.slice(1).map(Number); if (Math.max(r, g, b) - Math.min(r, g, b) > 80) s.add(`${r},${g},${b}`); } } return [...s]; });
-  for (const c of colores) expect(['46,139,255', '255,107,92']).toContain(c);
+  for (const c of colores) expect(['176,0,32', '204,31,56', '219,64,85', '242,128,140', '255,194,75']).toContain(c);
   for (const w of [1440, 900, 390, 320]) {
     await page.setViewportSize({ width: w, height: 900 }); await page.waitForTimeout(100);
     expect(await page.evaluate(() => document.documentElement.scrollWidth), `ancho ${w}`).toBeLessThanOrEqual(w);

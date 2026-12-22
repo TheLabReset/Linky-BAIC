@@ -1,0 +1,122 @@
+[
+ {
+  "id": "mu2st400lyk6h",
+  "createdAt": "2026-09-15T15:00:00.000Z",
+  "ids": {
+   "plat": "meta",
+   "mes": "09",
+   "anio": "2026",
+   "conc": "nacional",
+   "modelo": "gama",
+   "obj": "reproducciones",
+   "fmt": "ppv",
+   "pub": "int",
+   "msg": "dia_de_la_madre",
+   "ver": ""
+  },
+  "labels": {
+   "plat": "Meta",
+   "conc": "Nacional",
+   "cobertura": "Las 9 ciudades",
+   "modelo": "Toda la gama",
+   "obj": "Reproducciones",
+   "fmt": "PPV",
+   "pub": "Intereses",
+   "msg": "dia_de_la_madre"
+  },
+  "periodo": "202609",
+  "version": "",
+  "utm": {
+   "utm_source": "facebook",
+   "utm_medium": "paid_social",
+   "utm_campaign": "baic-202609-nacional-reproducciones",
+   "utm_content": "gama-dia_de_la_madre-ppv-int"
+  },
+  "urlDestino": "https://baic.pe/modelos",
+  "urlFinal": "https://baic.pe/modelos?utm_source=facebook&utm_medium=paid_social&utm_campaign=baic-202609-nacional-reproducciones&utm_content=gama-dia_de_la_madre-ppv-int",
+  "urlStatus": {
+   "kind": "ok",
+   "label": "Sin errores detectados"
+  }
+ },
+ {
+  "id": "mu2st400l3qkl",
+  "createdAt": "2026-09-15T15:00:00.000Z",
+  "ids": {
+   "plat": "meta",
+   "mes": "09",
+   "anio": "2026",
+   "conc": "aion_zual_satelital",
+   "modelo": "bj40_pro",
+   "obj": "trafico",
+   "fmt": "car",
+   "pub": "lal",
+   "msg": "gen",
+   "ver": "2"
+  },
+  "labels": {
+   "plat": "Meta",
+   "conc": "Lima: Aion + Zual + Satelital",
+   "cobertura": "Lima, Callao",
+   "modelo": "BJ40 PRO",
+   "obj": "Tráfico",
+   "fmt": "CAR",
+   "pub": "Lookalike",
+   "msg": "Sin motivo propio"
+  },
+  "periodo": "202609",
+  "version": 2,
+  "utm": {
+   "utm_source": "facebook",
+   "utm_medium": "paid_social",
+   "utm_campaign": "baic-202609-aion_zual_satelital-trafico",
+   "utm_content": "bj40-gen-car-lal-v2"
+  },
+  "urlDestino": "https://baic.pe/modelos/bj40-pro",
+  "urlFinal": "https://baic.pe/modelos/bj40-pro?utm_source=facebook&utm_medium=paid_social&utm_campaign=baic-202609-aion_zual_satelital-trafico&utm_content=bj40-gen-car-lal-v2",
+  "urlStatus": {
+   "kind": "ok",
+   "label": "Sin errores detectados"
+  }
+ },
+ {
+  "id": "mu2st400obuvd",
+  "createdAt": "2026-09-15T15:00:00.000Z",
+  "ids": {
+   "plat": "meta",
+   "mes": "09",
+   "anio": "2026",
+   "conc": "satelital",
+   "modelo": "x55",
+   "obj": "leads",
+   "fmt": "ppa",
+   "pub": "int_bbdd",
+   "msg": "bono",
+   "ver": ""
+  },
+  "labels": {
+   "plat": "Meta",
+   "conc": "Satelital",
+   "cobertura": "Lima, Callao",
+   "modelo": "X55",
+   "obj": "Leads",
+   "fmt": "PPA",
+   "pub": "Intereses + base de datos",
+   "msg": "Bono"
+  },
+  "periodo": "202609",
+  "version": "",
+  "utm": {
+   "utm_source": "facebook",
+   "utm_medium": "paid_social",
+   "utm_campaign": "baic-202609-satelital-leads",
+   "utm_content": "x55-bono-ppa-int_bbdd"
+  },
+  "urlDestino": "https://baic.pe/modelos/x55",
+  "urlFinal": "https://baic.pe/modelos/x55?utm_source=facebook&utm_medium=paid_social&utm_campaign=baic-202609-satelital-leads&utm_content=x55-bono-ppa-int_bbdd",
+  "urlStatus": {
+   "kind": "ok",
+   "label": "Sin errores detectados"
+  }
+ }
+]

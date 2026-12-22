@@ -32,7 +32,7 @@ npx playwright install chromium
 npm test
 ```
 
-**Criterio: 14 de 14 pruebas pasan.** Si alguna falla, para acá y reporta cuál y con qué mensaje. No sigas al despliegue con pruebas en rojo.
+**Criterio: pasan todas las pruebas** (14 en la 1.0.0; 26 desde la 1.1.0). Si alguna falla, para acá y reporta cuál y con qué mensaje. No sigas al despliegue con pruebas en rojo.
 
 Las pruebas fijan el reloj en setiembre de 2026, así que dan el mismo resultado cualquier día que se corran.
 
@@ -112,11 +112,11 @@ Reporta a Alonso:
 
 | Qué | Dónde | Por qué |
 |---|---|---|
-| Estructura de las UTM | `armar()` en `app.js` | Cerrada con el cliente. Cambiarla parte el historial del reporte en dos |
+| Estructura de las UTM | `armar()` en `utm.js` | Cerrada con el cliente. Cambiarla parte el historial del reporte en dos |
 | Valores de fábrica | `catalogo.js` | Son los que aprobó el cliente. Si hay que cambiar uno, sube `CONFIG_VERSION` |
-| Limpieza de valores | `sanitizeLive` / `sanitizeValue` en `nucleo.js` | Garantiza que ningún link lleve mayúsculas, tildes, espacios ni `+` |
+| Limpieza de valores | `sanitizeLive` / `sanitizeValue` en `utm.js` | Garantiza que ningún link lleve mayúsculas, tildes, espacios ni `+` |
 | Claves de `localStorage` | `LS` en `catalogo.js` | Si cambian, cada persona pierde su historial y su configuración |
-| Tokens visuales | `:root` en `linky.css` | Vienen del brand book SiReset 3.0 |
+| Tokens visuales | `:root` en `linky.css` | Vienen del brand book SiReset 3.0 y son iguales en los tres Linky. El color va en `marca.css` |
 
 ## Tareas opcionales, no bloquean el despliegue
 
@@ -150,6 +150,5 @@ La revisión adversarial encontró cuatro mutaciones que **no** hacen fallar nin
 
 - **Historial por navegador.** No se comparte entre personas ni entre computadoras. Es una decisión de producto (igual que el Linky de Sifrah), no un error.
 - **Revisión de página.** El estado «Sin errores detectados» no garantiza que la página exista. El navegador no deja leer la respuesta de otro dominio sin permiso de ese dominio, así que solo se detectan errores cuando el servidor sí responde con permiso, o cuando no hay red.
-- **Nombre del CSV y del Excel en UTC.** El archivo se llama con la fecha UTC (`app.js`, `hoy()`), así que desde las 19:00 de Lima sale con la fecha del día siguiente. El periodo de las UTM sí usa la hora de Lima.
 - **Limpieza de UTM viejas.** Solo se reemplazan las seis claves `utm_*` exactas en minúscula. Sobreviven variantes como `UTM_SOURCE` o `utm_source_platform` si ya venían en el enlace de destino.
 - **Safari desde archivo local.** El copiado automático puede fallar. En el sitio publicado con HTTPS funciona; si igual falla, el botón lo dice y el link queda en el historial.

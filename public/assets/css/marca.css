@@ -1,0 +1,6 @@
+/* BAIC. #B00020 es el rojo de baic.pe (medido el 22/12/2026).
+   En oscuro da 2,5:1 sobre la cápsula, así que bordes, título y texto usan versiones más claras
+   del mismo rojo, cada una lo justo para cumplir AA. Los errores van en ámbar para que no se
+   confundan con el rojo de la marca. */
+:root{ --mod:#B00020; --mod-tinta:#F5F5F5; --mod-titulo:#CC1F38; --mod-borde:#DB4055; --mod-texto:#F2808C; --bloquea:#FFC24B }
+:root[data-theme="light"]{ --mod-titulo:#B00020; --mod-borde:#B00020; --mod-texto:#B00020; --bloquea:#7A4F00 }

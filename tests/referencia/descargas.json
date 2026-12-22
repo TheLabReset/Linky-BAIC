@@ -1,0 +1,94 @@
+{
+ "csv": {
+  "nombre": "utm_baic_2026-09-15.csv",
+  "texto": "﻿\"Fecha\",\"Plataforma\",\"Concesionario\",\"Cobertura\",\"Modelo\",\"Objetivo\",\"Formato\",\"Público\",\"Motivo\",\"Periodo\",\"Versión\",\"utm_source\",\"utm_medium\",\"utm_campaign\",\"utm_content\",\"URL destino\",\"URL final\",\"Estado de la página\"\r\n\"15/9/2026, 3:00:00 p. m.\",\"Meta\",\"Nacional\",\"Las 9 ciudades\",\"Toda la gama\",\"Reproducciones\",\"PPV\",\"Intereses\",\"dia_de_la_madre\",\"202609\",\"\",\"facebook\",\"paid_social\",\"baic-202609-nacional-reproducciones\",\"gama-dia_de_la_madre-ppv-int\",\"https://baic.pe/modelos\",\"https://baic.pe/modelos?utm_source=facebook&utm_medium=paid_social&utm_campaign=baic-202609-nacional-reproducciones&utm_content=gama-dia_de_la_madre-ppv-int\",\"Sin errores detectados\"\r\n\"15/9/2026, 3:00:00 p. m.\",\"Meta\",\"Lima: Aion + Zual + Satelital\",\"Lima, Callao\",\"BJ40 PRO\",\"Tráfico\",\"CAR\",\"Lookalike\",\"Sin motivo propio\",\"202609\",\"2\",\"facebook\",\"paid_social\",\"baic-202609-aion_zual_satelital-trafico\",\"bj40-gen-car-lal-v2\",\"https://baic.pe/modelos/bj40-pro\",\"https://baic.pe/modelos/bj40-pro?utm_source=facebook&utm_medium=paid_social&utm_campaign=baic-202609-aion_zual_satelital-trafico&utm_content=bj40-gen-car-lal-v2\",\"Sin errores detectados\"\r\n\"15/9/2026, 3:00:00 p. m.\",\"Meta\",\"Satelital\",\"Lima, Callao\",\"X55\",\"Leads\",\"PPA\",\"Intereses + base de datos\",\"Bono\",\"202609\",\"\",\"facebook\",\"paid_social\",\"baic-202609-satelital-leads\",\"x55-bono-ppa-int_bbdd\",\"https://baic.pe/modelos/x55\",\"https://baic.pe/modelos/x55?utm_source=facebook&utm_medium=paid_social&utm_campaign=baic-202609-satelital-leads&utm_content=x55-bono-ppa-int_bbdd\",\"Sin errores detectados\""
+ },
+ "xlsx": {
+  "nombre": "utm_baic_2026-09-15.xlsx",
+  "hoja": [
+   "UTMs BAIC"
+  ],
+  "filas": [
+   [
+    "Fecha",
+    "Plataforma",
+    "Concesionario",
+    "Cobertura",
+    "Modelo",
+    "Objetivo",
+    "Formato",
+    "Público",
+    "Motivo",
+    "Periodo",
+    "Versión",
+    "utm_source",
+    "utm_medium",
+    "utm_campaign",
+    "utm_content",
+    "URL destino",
+    "URL final",
+    "Estado de la página"
+   ],
+   [
+    "15/9/2026, 3:00:00 p. m.",
+    "Meta",
+    "Nacional",
+    "Las 9 ciudades",
+    "Toda la gama",
+    "Reproducciones",
+    "PPV",
+    "Intereses",
+    "dia_de_la_madre",
+    "202609",
+    "",
+    "facebook",
+    "paid_social",
+    "baic-202609-nacional-reproducciones",
+    "gama-dia_de_la_madre-ppv-int",
+    "https://baic.pe/modelos",
+    "https://baic.pe/modelos?utm_source=facebook&utm_medium=paid_social&utm_campaign=baic-202609-nacional-reproducciones&utm_content=gama-dia_de_la_madre-ppv-int",
+    "Sin errores detectados"
+   ],
+   [
+    "15/9/2026, 3:00:00 p. m.",
+    "Meta",
+    "Lima: Aion + Zual + Satelital",
+    "Lima, Callao",
+    "BJ40 PRO",
+    "Tráfico",
+    "CAR",
+    "Lookalike",
+    "Sin motivo propio",
+    "202609",
+    2,
+    "facebook",
+    "paid_social",
+    "baic-202609-aion_zual_satelital-trafico",
+    "bj40-gen-car-lal-v2",
+    "https://baic.pe/modelos/bj40-pro",
+    "https://baic.pe/modelos/bj40-pro?utm_source=facebook&utm_medium=paid_social&utm_campaign=baic-202609-aion_zual_satelital-trafico&utm_content=bj40-gen-car-lal-v2",
+    "Sin errores detectados"
+   ],
+   [
+    "15/9/2026, 3:00:00 p. m.",
+    "Meta",
+    "Satelital",
+    "Lima, Callao",
+    "X55",
+    "Leads",
+    "PPA",
+    "Intereses + base de datos",
+    "Bono",
+    "202609",
+    "",
+    "facebook",
+    "paid_social",
+    "baic-202609-satelital-leads",
+    "x55-bono-ppa-int_bbdd",
+    "https://baic.pe/modelos/x55",
+    "https://baic.pe/modelos/x55?utm_source=facebook&utm_medium=paid_social&utm_campaign=baic-202609-satelital-leads&utm_content=x55-bono-ppa-int_bbdd",
+    "Sin errores detectados"
+   ]
+  ]
+ }
+}
