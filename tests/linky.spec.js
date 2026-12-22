@@ -207,6 +207,7 @@ test('sistema visual: rótulos visibles, un solo acento, sin scroll lateral', as
     .filter(b => ![...b.querySelectorAll('.base > span')].some(s => getComputedStyle(s).visibility === 'visible' && s.textContent.trim()))
     .map(b => b.id || b.dataset.act));
   expect(vacios).toEqual([]);
+  await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {})))); // sin colores a mitad de camino
   const colores = await page.evaluate(() => { const s = new Set(); for (const el of document.querySelectorAll('body *')) { const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || el.closest('[hidden],dialog:not([open])')) continue; for (const p of ['color', 'backgroundColor', 'borderTopColor']) { const m = cs[p].match(/rgba?\((\d+), (\d+), (\d+)/); if (!m) continue; const [r, g, b] = m.slice(1).map(Number); if (Math.max(r, g, b) - Math.min(r, g, b) > 80) s.add(`${r},${g},${b}`); } } return [...s]; });
   for (const c of colores) expect(['176,0,32', '204,31,56', '219,64,85', '242,128,140', '255,194,75']).toContain(c);
   for (const w of [1440, 900, 390, 320]) {

@@ -32,11 +32,13 @@ test('pantalla: los mismos links llenando el formulario', async ({ page }) => {
   expect(mal).toEqual([]);
 });
 
+// «p. m.» lleva un espacio normal o uno de no separación según la versión de Chrome; en la original también. Solo eso se iguala.
+const hora = o => JSON.parse(JSON.stringify(o).replace(/([ap]\.)[\u00a0\u202f ](?=m\.)/g, '$1 '));
 test('historial de la versión anterior: se ve entero y las descargas salen iguales', async ({ page }) => {
   const ant = leer('descargas'); await abrir(page, { linky_baic_history: JSON.stringify(leer('historial')) });
   await expect(page.locator('#hBody .fl')).toHaveCount(3);
   const baja = async id => { const [d] = await Promise.all([page.waitForEvent('download'), page.click(id)]); return { nombre: d.suggestedFilename(), buf: Buffer.concat(await (await d.createReadStream()).toArray()) }; };
-  const csv = await baja('#btnCsv'); expect({ nombre: csv.nombre, texto: csv.buf.toString('utf8') }).toEqual(ant.csv);
+  const csv = await baja('#btnCsv'); expect(hora({ nombre: csv.nombre, texto: csv.buf.toString('utf8') })).toEqual(hora(ant.csv));
   const x = await baja('#btnXlsx');
-  expect({ nombre: x.nombre, ...await page.evaluate(b => { const w = XLSX.read(b, { type: 'base64' }); return { hoja: w.SheetNames, filas: XLSX.utils.sheet_to_json(w.Sheets[w.SheetNames[0]], { header: 1 }) }; }, x.buf.toString('base64')) }).toEqual(ant.xlsx);
+  expect(hora({ nombre: x.nombre, ...await page.evaluate(b => { const w = XLSX.read(b, { type: 'base64' }); return { hoja: w.SheetNames, filas: XLSX.utils.sheet_to_json(w.Sheets[w.SheetNames[0]], { header: 1 }) }; }, x.buf.toString('base64')) })).toEqual(hora(ant.xlsx));
 });
